@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python、ちょっと触ってみる？</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --text-sub: #666;
+    --border: #e5e5e5;
+    --radius: 16px;
+    --ok: #639922;
+    --ok-bg: #EAF3DE;
+    --ng: #E24B4A;
+    --ng-bg: #FCEBEB;
+    --accent: #378ADD;
+    --accent-bg: #E6F1FB;
+    --purple: #534AB7;
+    --purple-bg: #EEEDFE;
+    --tag-select: #378ADD;
+    --tag-arrange: #C89B12;
+    --tag-arrange-bg: #FFF6D6;
+    --tag-write: #639922;
+    --code-font: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+    min-height: 100vh;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* --- selfcheck --- */
+  .selfcheck-card {
+    background: var(--purple-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin-top: 24px;
+  }
+  .selfcheck-card h1 {
+    font-size: 20px;
+    margin: 0 0 8px;
+    color: var(--purple);
+  }
+  .selfcheck-card p {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: var(--text-sub);
+    line-height: 1.6;
+  }
+  .selfcheck-btn {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1.5px solid var(--purple);
+    border-radius: 12px;
+    color: var(--purple);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+  }
+  .selfcheck-btn:active { background: var(--purple-bg); }
+  .logo-line {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-top: 32px;
+  }
+
+  /* --- quiz header --- */
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .progress-wrap {
+    flex: 1;
+    height: 12px;
+    background: #f1f1f1;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--ok);
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .streak {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ng);
+    min-width: 48px;
+    text-align: right;
+  }
+  .streak.hidden { display: none; }
+
+  /* --- quiz card --- */
+  .quiz-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    margin-bottom: 16px;
+  }
+  .kind-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+    letter-spacing: 0.03em;
+  }
+  .kind-tag.select { background: var(--accent-bg); color: var(--tag-select); }
+  .kind-tag.arrange { background: var(--tag-arrange-bg); color: var(--tag-arrange); }
+  .kind-tag.write { background: var(--ok-bg); color: var(--tag-write); }
+  .chapter-label {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-left: 8px;
+  }
+  .prompt {
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 8px 0 14px;
+  }
+  pre.code {
+    background: #f7f7f7;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--code-font);
+    font-size: 14px;
+    overflow-x: auto;
+    margin: 0 0 14px;
+    white-space: pre;
+  }
+
+  /* --- select choices --- */
+  .choice-btn {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--code-font);
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .choice-btn:active { background: #fafafa; }
+  .choice-btn.picked { border-color: var(--accent); background: var(--accent-bg); }
+  .choice-btn[disabled] { opacity: 0.7; cursor: default; }
+
+  /* --- arrange --- */
+  .arrange-dropzone {
+    min-height: 120px;
+    border: 1.5px dashed var(--accent);
+    border-radius: 12px;
+    padding: 10px;
+    background: var(--accent-bg);
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .arrange-bank {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .piece {
+    min-height: 44px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: var(--code-font);
+    font-size: 14px;
+    cursor: pointer;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .piece:active { background: #fafafa; }
+  .arrange-dropzone .piece { border-color: var(--accent); }
+
+  /* --- write --- */
+  textarea.write-area {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--code-font);
+    font-size: 14px;
+    resize: vertical;
+  }
+
+  /* --- action buttons --- */
+  .primary-btn {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .primary-btn:disabled { background: #aac6e3; cursor: default; }
+  .ghost-btn {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 10px 16px;
+    background: #fff;
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* --- feedback --- */
+  .feedback {
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-top: 4px;
+  }
+  .feedback.ok {
+    background: var(--ok-bg);
+    border: 1px solid var(--ok);
+    color: #2e4a0b;
+  }
+  .feedback.ng {
+    background: var(--ng-bg);
+    border: 1px solid var(--ng);
+    color: #7a1c1c;
+  }
+  .feedback h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .feedback p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .feedback .tip {
+    background: rgba(255,255,255,0.6);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .feedback .diagram {
+    margin-top: 12px;
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .feedback .diagram svg {
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* --- result --- */
+  .result-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin-top: 16px;
+  }
+  .result-card h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+  }
+  .score-big {
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 8px 0;
+  }
+  .encourage {
+    font-size: 14px;
+    color: var(--text-sub);
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .concept-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .concept-row:last-child { border-bottom: none; }
+  .stars { color: #f5b400; letter-spacing: 2px; font-size: 16px; }
+  .stars .dim { color: #e0e0e0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== セルフチェック ===== -->
+  <section class="view active" id="view-selfcheck">
+    <div class="selfcheck-card">
+      <h1>Python、ちょっと触ってみる？</h1>
+      <p>最初にひとつだけ教えてください。あなたに合わせてすすめます。</p>
+      <button class="selfcheck-btn" data-level="0">🌱 ぜんぜん触ったことがない</button>
+      <button class="selfcheck-btn" data-level="1">🌿 ちょっとだけ触ったことがある</button>
+      <button class="selfcheck-btn" data-level="2">🌳 基礎はだいたいわかる</button>
+    </div>
+    <p class="logo-line">— Python Learning Mock —</p>
+  </section>
+
+  <!-- ===== 出題 ===== -->
+  <section class="view" id="view-quiz">
+    <div class="quiz-header">
+      <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="streak hidden" id="streak">🔥 0</div>
+    </div>
+    <div id="quiz-body"></div>
+    <button class="ghost-btn" id="btn-finish-early">ここまでの結果をみる</button>
+  </section>
+
+  <!-- ===== 結果 ===== -->
+  <section class="view" id="view-result">
+    <div class="result-card">
+      <h2>ここまでのあなた</h2>
+      <div class="score-big" id="score-big">—</div>
+      <p class="encourage" id="encourage"></p>
+      <div id="concept-list"></div>
+      <button class="primary-btn" id="btn-restart">もう一周する</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===== SVG図解（使う時だけcloneして表示） ===== -->
+<template id="svg-templates">
+  <svg id="diagram-variable-basic" viewBox="0 0 360 160" xmlns="http://www.w3.org/2000/svg">
+    <rect x="40" y="50" width="140" height="80" rx="10" fill="#EAF3DE" stroke="#639922" stroke-width="2"/>
+    <text x="110" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#639922" font-weight="700">name</text>
+    <text x="110" y="100" text-anchor="middle" font-family="monospace" font-size="18" fill="#1a1a1a">"Python"</text>
+    <path d="M200 90 L260 90" stroke="#378ADD" stroke-width="2" marker-end="url(#arr1)"/>
+    <defs>
+      <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="#378ADD"/>
+      </marker>
+    </defs>
+    <text x="310" y="96" text-anchor="middle" font-family="monospace" font-size="16" fill="#378ADD">print(name)</text>
+  </svg>
+
+  <svg id="diagram-variable-overwrite" viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+    <rect x="30" y="40" width="120" height="70" rx="10" fill="#FCEBEB" stroke="#E24B4A" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="90" y="30" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#E24B4A">x（古い）</text>
+    <text x="90" y="82" text-anchor="middle" font-family="monospace" font-size="20" fill="#999" text-decoration="line-through">10</text>
+    <path d="M160 75 L210 75" stroke="#378ADD" stroke-width="2" marker-end="url(#arr2)"/>
+    <defs>
+      <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="#378ADD"/>
+      </marker>
+    </defs>
+    <rect x="220" y="40" width="120" height="70" rx="10" fill="#EAF3DE" stroke="#639922" stroke-width="2"/>
+    <text x="280" y="30" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#639922">x（新しい）</text>
+    <text x="280" y="85" text-anchor="middle" font-family="monospace" font-size="22" fill="#1a1a1a" font-weight="700">20</text>
+    <text x="180" y="150" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#666">同じ名前に代入すると、前の値は消えて上書きされる</text>
+  </svg>
+
+  <svg id="diagram-if-branch" viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="70" width="80" height="40" rx="8" fill="#fff" stroke="#378ADD" stroke-width="2"/>
+    <text x="60" y="95" text-anchor="middle" font-family="monospace" font-size="13" fill="#378ADD">x &gt; 5 ?</text>
+    <path d="M100 80 L170 40" stroke="#639922" stroke-width="2" marker-end="url(#arr3)"/>
+    <path d="M100 100 L170 140" stroke="#E24B4A" stroke-width="2" marker-end="url(#arr4)"/>
+    <defs>
+      <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="#639922"/>
+      </marker>
+      <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M0 0 L10 5 L0 10 z" fill="#E24B4A"/>
+      </marker>
+    </defs>
+    <text x="152" y="32" text-anchor="end" font-family="sans-serif" font-size="12" fill="#639922" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">True</text>
+    <text x="152" y="158" text-anchor="end" font-family="sans-serif" font-size="12" fill="#E24B4A" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">False</text>
+    <rect x="180" y="20" width="160" height="40" rx="8" fill="#EAF3DE" stroke="#639922" stroke-width="2"/>
+    <text x="260" y="45" text-anchor="middle" font-family="monospace" font-size="13" fill="#2e4a0b">print("big")</text>
+    <rect x="180" y="120" width="160" height="40" rx="8" fill="#FCEBEB" stroke="#E24B4A" stroke-width="2"/>
+    <text x="260" y="145" text-anchor="middle" font-family="monospace" font-size="13" fill="#7a1c1c">print("small")</text>
+  </svg>
+</template>
+
+<script>
+/* =========================================================
+   コンテンツ定義：9 concepts × 3形式 = 27問
+   ========================================================= */
+const CONCEPT_DATA = [
+  /* -------- 章1：変数 -------- */
+  {
+    id: "variable_basic",
+    chapter: "変数",
+    title: "変数の基本",
+    diagram: "diagram-variable-basic",
+    questions: {
+      select: {
+        prompt: "このコードを実行すると、画面に何が表示される？",
+        code: 'name = "Python"\nprint(name)',
+        choices: ['Python', 'name', '"Python"', 'エラーになる'],
+        answerIdx: 0,
+        feedbackOK: "変数 name に入っている値 Python がそのまま表示されます。",
+        feedbackNG: 'print(name) は変数 name の「中身」を出します。クォートなしで Python と表示されます。',
+        tip: "変数は値に付けた「ラベル」のようなもの。print で中身が出ます。"
+      },
+      arrange: {
+        prompt: "Hello を表示するコードになるように並べかえよう。",
+        lines: ['msg = "Hello"', 'print(msg)'],
+        answer: [0, 1],
+        feedbackOK: "先に変数に値を入れて、あとから print で呼び出す流れです。",
+        feedbackNG: '変数に値を入れる前に print してしまうと、まだ値が無くて使えません。先に msg = "Hello" です。',
+        tip: null
+      },
+      write: {
+        prompt: 'greeting という変数に "Hi" を入れて、それを print で表示するコードを書いてみよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'greeting="Hi"print(greeting)',
+          'greeting="Hi";print(greeting)'
+        ],
+        feedbackOK: "代入して print する基本の流れができています！",
+        feedbackNG: '例：\ngreeting = "Hi"\nprint(greeting)',
+        tip: "= は「右の値を左のラベルに入れる」という意味です。"
+      }
+    }
+  },
+  {
+    id: "variable_overwrite",
+    chapter: "変数",
+    title: "変数の上書き",
+    diagram: "diagram-variable-overwrite",
+    questions: {
+      select: {
+        prompt: "このコードを実行すると、何が表示される？",
+        code: 'x = 10\nx = 20\nprint(x)',
+        choices: ['10', '20', '10 20', 'エラーになる'],
+        answerIdx: 1,
+        feedbackOK: "後から代入した 20 が残るので、結果は 20 です。",
+        feedbackNG: "同じ変数に代入し直すと、前の値は消えて新しい値に置き換わります。最後の代入は 20 なので答えは 20。",
+        tip: "変数は「上書き」されます。前の値は消えてしまいます。"
+      },
+      arrange: {
+        prompt: "x を 5 から 8 に上書きして表示するコードに並べかえよう。",
+        lines: ['x = 5', 'x = 8', 'print(x)'],
+        answer: [0, 1, 2],
+        feedbackOK: "上書き → 表示の順番がしっかりできています。",
+        feedbackNG: "print は最後です。先に 5 を入れて → 8 で上書き → それから print します。",
+        tip: null
+      },
+      write: {
+        prompt: 'count という変数にまず 1 を入れて、そのあと 99 に上書きして、最後に print してみよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'count=1count=99print(count)',
+          'count=1;count=99;print(count)'
+        ],
+        feedbackOK: "きれいに上書きできています！最後に残るのは 99 ですね。",
+        feedbackNG: "例：\ncount = 1\ncount = 99\nprint(count)",
+        tip: null
+      }
+    }
+  },
+  {
+    id: "variable_calc",
+    chapter: "変数",
+    title: "変数で計算する",
+    diagram: null,
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'a = 3\nb = 7\nprint(a + b)',
+        choices: ['37', '10', 'a + b', 'エラーになる'],
+        answerIdx: 1,
+        feedbackOK: "3 + 7 で 10。変数同士を足すこともできます。",
+        feedbackNG: "a と b は数値なので、+ は足し算になります。3 + 7 = 10 です。",
+        tip: null
+      },
+      arrange: {
+        prompt: "x と y を足した結果を表示するコードに並べかえよう。",
+        lines: ['x = 5', 'y = 3', 'print(x + y)'],
+        answer: [0, 1, 2],
+        feedbackOK: "変数を2つ用意してから足し算、できています！",
+        feedbackNG: "先に2つの変数を用意しないと、print(x + y) で使えません。x → y → print の順です。",
+        tip: null
+      },
+      write: {
+        prompt: 'a に 10、b に 20 を入れて、a + b の結果を print しよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'a=10b=20print(a+b)',
+          'a=10;b=20;print(a+b)'
+        ],
+        feedbackOK: "変数を使った計算の基本形です！",
+        feedbackNG: "例：\na = 10\nb = 20\nprint(a + b)",
+        tip: null
+      }
+    }
+  },
+  {
+    id: "variable_case",
+    chapter: "変数",
+    title: "大文字と小文字は別物",
+    diagram: null,
+    questions: {
+      select: {
+        prompt: "このコードはエラーになります。なぜ？",
+        code: 'msg = "hello"\nprint(Msg)',
+        choices: [
+          'msg と Msg は別の変数として扱われるから',
+          'print は小文字しか受け付けないから',
+          '"hello" がダブルクォートだから',
+          'msg は予約語だから'
+        ],
+        answerIdx: 0,
+        feedbackOK: "Pythonは大文字小文字を厳密に区別します。msg と Msg は別物です。",
+        feedbackNG: "Pythonにとって msg と Msg は完全に別の名前。Msg という変数は定義されていないので NameError になります。",
+        tip: "Pythonは大文字小文字を区別する言語です。"
+      },
+      arrange: {
+        prompt: "score に 100 を入れて表示するコードに並べかえよう。",
+        lines: ['score = 100', 'print(score)'],
+        answer: [0, 1],
+        feedbackOK: "シンプルですが、名前を正しく揃えるのが大事です。",
+        feedbackNG: "先に score に値を入れて、その後 print(score)。名前のスペルも揃えましょう。",
+        tip: null
+      },
+      write: {
+        prompt: 'myName という変数に "Taro" を入れて print で表示しよう。大文字・小文字に気をつけて！',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'myName="Taro"print(myName)',
+          'myName="Taro";print(myName)'
+        ],
+        feedbackOK: "大文字小文字を揃えられていますね。",
+        feedbackNG: '例：\nmyName = "Taro"\nprint(myName)\n変数の名前は宣言した時とまったく同じに書きます。',
+        tip: "myname と myName は別の変数になります。"
+      }
+    }
+  },
+  {
+    id: "variable_type",
+    chapter: "変数",
+    title: "型のちがい（文字列と数値）",
+    diagram: null,
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'x = "3"\ny = "7"\nprint(x + y)',
+        choices: ['10', '37', '"3" + "7"', 'エラーになる'],
+        answerIdx: 1,
+        feedbackOK: "文字列同士の + は連結になります。\"3\" と \"7\" をつなげて \"37\" です。",
+        feedbackNG: 'クォートが付いているので x も y も文字列。文字列の + は「くっつける」意味なので 37 になります。',
+        tip: '"3" は数値の3ではなく、文字の3。見た目が同じでも型が違います。'
+      },
+      arrange: {
+        prompt: "数値の 3 と 7 を足して結果を表示するコードに並べかえよう。",
+        lines: ['a = 3', 'b = 7', 'print(a + b)'],
+        answer: [0, 1, 2],
+        feedbackOK: "クォートなしの数値同士なので、+ は足し算になります。",
+        feedbackNG: "クォートが付いていなければ数値です。a → b → print の順で並べて、結果は 10 になります。",
+        tip: null
+      },
+      write: {
+        prompt: '数値の 5 と 数値の 3 を足した結果を print してみよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'print(5+3)',
+          'a=5b=3print(a+b)',
+          'a=5;b=3;print(a+b)'
+        ],
+        feedbackOK: "数値の + は足し算。結果は 8 ですね。",
+        feedbackNG: "例：\nprint(5 + 3)\nクォートを付けると文字列になるので注意！",
+        tip: null
+      }
+    }
+  },
+
+  /* -------- 章2：if文 -------- */
+  {
+    id: "if_basic",
+    chapter: "if文",
+    title: "if文の基本",
+    diagram: "diagram-if-branch",
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'x = 10\nif x > 5:\n    print("big")',
+        choices: ['big', '10', '何も表示されない', 'エラーになる'],
+        answerIdx: 0,
+        feedbackOK: "x は 10 で、5 より大きいので条件は True。print が実行されます。",
+        feedbackNG: "x > 5 は 10 > 5 で True。True のときだけ下の print が動くので、big が表示されます。",
+        tip: "if の条件が True のときだけ、中のコードが実行されます。"
+      },
+      arrange: {
+        prompt: "x が 5 より大きければ big と表示するコードに並べかえよう。",
+        lines: ['x = 10', 'if x > 5:', '    print("big")'],
+        answer: [0, 1, 2],
+        feedbackOK: "変数 → 条件 → 実行、という流れができています。",
+        feedbackNG: "先に x を用意して、次に if の条件、最後にインデント付きの print。順番が大事です。",
+        tip: null
+      },
+      write: {
+        prompt: '変数 age が 20 以上のとき "adult" と表示するコードを書いてみよう。age は自分で決めてOK。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'age=20ifage>=20:print("adult")',
+          'age=20ifage>=20:\tprint("adult")',
+          'age=25ifage>=20:print("adult")'
+        ],
+        feedbackOK: "条件とインデントの組み合わせ、できています！",
+        feedbackNG: '例：\nage = 20\nif age >= 20:\n    print("adult")\n「〜以上」は >= を使います。',
+        tip: "「以上」は >=、「より大きい」は > です。"
+      }
+    }
+  },
+  {
+    id: "if_else",
+    chapter: "if文",
+    title: "if と else",
+    diagram: "diagram-if-branch",
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'x = 3\nif x > 5:\n    print("big")\nelse:\n    print("small")',
+        choices: ['big', 'small', 'big small', '何も表示されない'],
+        answerIdx: 1,
+        feedbackOK: "x は 3 で条件を満たさないので、else 側の small が表示されます。",
+        feedbackNG: "if の条件が False のときは else の中身が動きます。3 > 5 は False なので small。",
+        tip: "else は「そうでなければ」の意味。if と else は必ずどちらか一方だけ実行されます。"
+      },
+      arrange: {
+        prompt: "x が 5 より大きければ big、そうでなければ small と表示するコードに並べかえよう。",
+        lines: ['x = 3', 'if x > 5:', '    print("big")', 'else:', '    print("small")'],
+        answer: [0, 1, 2, 3, 4],
+        feedbackOK: "if と else のペア構造、バッチリです。",
+        feedbackNG: "if ブロックの後に else:、その下にインデント付きの処理を置きます。順番を揃えましょう。",
+        tip: null
+      },
+      write: {
+        prompt: 'score が 60 以上なら "合格"、そうでなければ "不合格" と表示するコードを書こう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'score=60ifscore>=60:print("合格")else:print("不合格")',
+          'score=80ifscore>=60:print("合格")else:print("不合格")',
+          'score=50ifscore>=60:print("合格")else:print("不合格")'
+        ],
+        feedbackOK: "条件分岐がきちんと書けています！",
+        feedbackNG: '例：\nscore = 70\nif score >= 60:\n    print("合格")\nelse:\n    print("不合格")',
+        tip: null
+      }
+    }
+  },
+  {
+    id: "if_indent",
+    chapter: "if文",
+    title: "インデントの重要性",
+    diagram: null,
+    questions: {
+      select: {
+        prompt: "このコードはエラーになります。何が原因？",
+        code: 'x = 10\nif x > 5:\nprint("big")',
+        choices: [
+          'print の前にインデント（スペース）が無いから',
+          'if の後ろの : が無いから',
+          'x が未定義だから',
+          '"big" の書き方が違うから'
+        ],
+        answerIdx: 0,
+        feedbackOK: "Pythonは「if の中身」をインデントで判定します。インデントがないと IndentationError です。",
+        feedbackNG: "Python では if の中で実行する行は、必ず半角スペース（通常4つ）でインデントします。これが無いと構文エラーになります。",
+        tip: "他の言語の { } の代わりに、Pythonはインデントでブロックを表します。"
+      },
+      arrange: {
+        prompt: "正しくインデント付きで動くコードに並べかえよう。",
+        lines: ['x = 10', 'if x > 5:', '    print("big")'],
+        answer: [0, 1, 2],
+        feedbackOK: "インデント付きの行が if の中身になっています。",
+        feedbackNG: "print の前に半角スペースが入っているピースを、if の下に置きます。",
+        tip: null
+      },
+      write: {
+        prompt: 'x = 10 で、x が 5 より大きければ "big" と表示するコードを正しいインデントで書こう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'x=10ifx>5:print("big")',
+          'x=10ifx>5:\tprint("big")'
+        ],
+        feedbackOK: "インデント付きで正しく書けています！",
+        feedbackNG: '例：\nx = 10\nif x > 5:\n    print("big")\nprint の前に半角スペース4つを忘れずに。',
+        tip: "Pythonでは通常スペース4つでインデントします。"
+      }
+    }
+  },
+  {
+    id: "if_comparison",
+    chapter: "if文",
+    title: "比較演算子 == と =",
+    diagram: null,
+    questions: {
+      select: {
+        prompt: "次のうち正しい説明はどれ？",
+        code: null,
+        choices: [
+          '== は「等しいか比べる」、= は「代入する」',
+          '== と = は同じ意味',
+          '= は「等しいか比べる」、== は「代入する」',
+          'どちらも使わない'
+        ],
+        answerIdx: 0,
+        feedbackOK: "そのとおり。if の条件で使うのは == の方です。",
+        feedbackNG: "= は「右の値を左の変数に入れる」代入。== は「両辺が等しいか調べる」比較。if の中では == を使います。",
+        tip: "if x = 5: と書くとエラー。if x == 5: が正解。"
+      },
+      arrange: {
+        prompt: "score が 100 のとき 満点！ と表示するコードに並べかえよう。",
+        lines: ['score = 100', 'if score == 100:', '    print("満点！")'],
+        answer: [0, 1, 2],
+        feedbackOK: "= と == を正しく使い分けられています。",
+        feedbackNG: "変数への代入は =、比較は ==。if の中では == を使って比べます。",
+        tip: null
+      },
+      write: {
+        prompt: '変数 name が "Python" と等しいとき、"正解" と表示するコードを書こう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: [
+          'name="Python"ifname=="Python":print("正解")'
+        ],
+        feedbackOK: "== を使った比較ができています！",
+        feedbackNG: '例：\nname = "Python"\nif name == "Python":\n    print("正解")\nif の中では必ず == を使います。',
+        tip: null
+      }
+    }
+  }
+];
+
+/* =========================================================
+   状態管理
+   ========================================================= */
+const state = {
+  concepts: [],      // ディープコピー＆インスタンス状態
+  queue: [],         // concept の id 順
+  streak: 0,
+  attempts: 0,
+  correctCount: 0,
+  current: null,     // { concept, kind }
+  initialLevel: 0
+};
+
+function cloneConcepts() {
+  return CONCEPT_DATA.map(c => ({
+    id: c.id,
+    chapter: c.chapter,
+    title: c.title,
+    diagram: c.diagram,
+    questions: c.questions,
+    level: 0,
+    maxReached: -1, // -1: まだ正解なし / 0,1,2: 到達した最大レベル
+    mastered: false
+  }));
+}
+
+function shuffle(arr) {
+  // Fisher-Yates
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* =========================================================
+   画面遷移
+   ========================================================= */
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   セルフチェック → 開始
+   ========================================================= */
+document.querySelectorAll('.selfcheck-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const level = parseInt(btn.dataset.level, 10);
+    startSession(level);
+  });
+});
+
+function startSession(initialLevel) {
+  state.concepts = cloneConcepts();
+  state.concepts.forEach(c => { c.level = initialLevel; });
+  state.queue = shuffle(state.concepts.map(c => c.id));
+  state.streak = 0;
+  state.attempts = 0;
+  state.correctCount = 0;
+  state.initialLevel = initialLevel;
+  showView('view-quiz');
+  updateStreakUI();
+  updateProgress();
+  nextQuestion();
+}
+
+/* =========================================================
+   出題
+   ========================================================= */
+function nextQuestion() {
+  // masteredはスキップ
+  while (state.queue.length > 0) {
+    const id = state.queue[0];
+    const c = state.concepts.find(x => x.id === id);
+    if (c.mastered) { state.queue.shift(); continue; }
+    break;
+  }
+  if (state.queue.length === 0) {
+    finishSession();
+    return;
+  }
+  const concept = state.concepts.find(x => x.id === state.queue[0]);
+  const kind = ['select', 'arrange', 'write'][concept.level];
+  state.current = { concept, kind };
+  renderQuestion(concept, kind);
+}
+
+function renderQuestion(concept, kind) {
+  const body = document.getElementById('quiz-body');
+  const q = concept.questions[kind];
+  const tagLabel = { select: '選ぶ', arrange: '並べる', write: '書く' }[kind];
+  const codeBlock = q.code
+    ? `<pre class="code">${escapeHtml(q.code)}</pre>`
+    : '';
+  let answerUI = '';
+  if (kind === 'select') {
+    answerUI = q.choices.map((ch, i) =>
+      `<button class="choice-btn" data-idx="${i}">${escapeHtml(ch)}</button>`
+    ).join('');
+  } else if (kind === 'arrange') {
+    answerUI = `
+      <div class="arrange-dropzone" id="arrange-drop"></div>
+      <div class="arrange-bank" id="arrange-bank"></div>
+      <button class="primary-btn" id="btn-check" disabled>答えあわせ</button>
+    `;
+  } else if (kind === 'write') {
+    answerUI = `
+      <textarea class="write-area" id="write-input" placeholder="${escapeHtml(q.placeholder || '')}"></textarea>
+      <button class="primary-btn" id="btn-check">答えあわせ</button>
+    `;
+  }
+  body.innerHTML = `
+    <div class="quiz-card">
+      <span class="kind-tag ${kind}">${tagLabel}</span>
+      <span class="chapter-label">${concept.chapter} / ${concept.title}</span>
+      <p class="prompt">${escapeHtml(q.prompt)}</p>
+      ${codeBlock}
+      ${answerUI}
+    </div>
+    <div id="feedback-slot"></div>
+  `;
+  // バインド
+  if (kind === 'select') {
+    body.querySelectorAll('.choice-btn').forEach(b => {
+      b.addEventListener('click', () => onSelectPick(parseInt(b.dataset.idx, 10)));
+    });
+  } else if (kind === 'arrange') {
+    setupArrangeUI(q);
+  } else if (kind === 'write') {
+    document.getElementById('btn-check').addEventListener('click', onWriteCheck);
+  }
+}
+
+/* ---------- select ---------- */
+function onSelectPick(idx) {
+  const { concept, kind } = state.current;
+  const q = concept.questions.select;
+  // ロック
+  document.querySelectorAll('.choice-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx) b.classList.add('picked');
+  });
+  const ok = idx === q.answerIdx;
+  handleAnswer(ok);
+}
+
+/* ---------- arrange ---------- */
+function setupArrangeUI(q) {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  // ピースをシャッフルして bank に置く
+  const indices = shuffle(q.lines.map((_, i) => i));
+  indices.forEach(i => {
+    const piece = document.createElement('div');
+    piece.className = 'piece';
+    piece.textContent = q.lines[i];
+    piece.dataset.origin = i;
+    piece.addEventListener('click', () => moveToDrop(piece));
+    bank.appendChild(piece);
+  });
+  document.getElementById('btn-check').addEventListener('click', onArrangeCheck);
+}
+function moveToDrop(piece) {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  bank.removeChild(piece);
+  const newPiece = piece.cloneNode(true);
+  newPiece.addEventListener('click', () => moveToBank(newPiece));
+  drop.appendChild(newPiece);
+  updateArrangeCheckState();
+}
+function moveToBank(piece) {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  drop.removeChild(piece);
+  const newPiece = piece.cloneNode(true);
+  newPiece.addEventListener('click', () => moveToDrop(newPiece));
+  bank.appendChild(newPiece);
+  updateArrangeCheckState();
+}
+function updateArrangeCheckState() {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  const btn = document.getElementById('btn-check');
+  btn.disabled = bank.children.length > 0;
+}
+function onArrangeCheck() {
+  const { concept } = state.current;
+  const q = concept.questions.arrange;
+  const drop = document.getElementById('arrange-drop');
+  const order = Array.from(drop.children).map(p => parseInt(p.dataset.origin, 10));
+  const ok = JSON.stringify(order) === JSON.stringify(q.answer);
+  document.getElementById('btn-check').disabled = true;
+  handleAnswer(ok);
+}
+
+/* ---------- write ---------- */
+function normalize(s) {
+  return (s || '')
+    .replace(/\s+/g, '')
+    .replace(/"/g, "'");
+}
+function onWriteCheck() {
+  const { concept } = state.current;
+  const q = concept.questions.write;
+  const input = document.getElementById('write-input').value;
+  const norm = normalize(input);
+  const ok = q.acceptPatterns.some(p => norm === normalize(p));
+  document.getElementById('btn-check').disabled = true;
+  document.getElementById('write-input').disabled = true;
+  handleAnswer(ok);
+}
+
+/* =========================================================
+   正解/不正解処理
+   ========================================================= */
+function handleAnswer(ok) {
+  const { concept, kind } = state.current;
+  state.attempts++;
+  if (ok) {
+    state.correctCount++;
+    state.streak++;
+    concept.maxReached = Math.max(concept.maxReached, concept.level);
+    if (concept.level >= 2) {
+      // level 2 正解 → mastered。キューから除外
+      concept.mastered = true;
+      state.queue.shift();
+    } else {
+      concept.level++;
+      // キューの後ろへ
+      state.queue.shift();
+      state.queue.push(concept.id);
+    }
+  } else {
+    state.streak = 0;
+    if (concept.level > 0) concept.level--;
+    // キューの後ろへ
+    state.queue.shift();
+    state.queue.push(concept.id);
+  }
+  updateStreakUI();
+  updateProgress();
+  showFeedback(ok);
+}
+
+function showFeedback(ok) {
+  const { concept, kind } = state.current;
+  const q = concept.questions[kind];
+  const slot = document.getElementById('feedback-slot');
+  const msg = ok ? q.feedbackOK : q.feedbackNG;
+  const tip = q.tip;
+  let diagramHTML = '';
+  if (concept.diagram) {
+    const tpl = document.getElementById('svg-templates');
+    const svg = tpl.content.getElementById(concept.diagram);
+    if (svg) {
+      diagramHTML = `<div class="diagram">${svg.outerHTML}</div>`;
+    }
+  }
+  slot.innerHTML = `
+    <div class="feedback ${ok ? 'ok' : 'ng'}">
+      <h3>${ok ? '正解！' : 'おしい！'}</h3>
+      <p style="white-space:pre-wrap">${escapeHtml(msg)}</p>
+      ${tip ? `<div class="tip">💡 ${escapeHtml(tip)}</div>` : ''}
+      ${diagramHTML}
+      <button class="primary-btn" id="btn-next">つぎへ</button>
+    </div>
+  `;
+  document.getElementById('btn-next').addEventListener('click', nextQuestion);
+  // フィードバックまでスクロール
+  slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* =========================================================
+   プログレス・ストリーク
+   ========================================================= */
+function updateProgress() {
+  const total = state.concepts.length * 3;
+  let done = 0;
+  state.concepts.forEach(c => {
+    if (c.mastered) done += 3;
+    else if (c.maxReached >= 0) done += (c.maxReached + 1);
+  });
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+function updateStreakUI() {
+  const el = document.getElementById('streak');
+  if (state.streak >= 2) {
+    el.classList.remove('hidden');
+    el.textContent = `🔥 ${state.streak}`;
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+/* =========================================================
+   結果画面
+   ========================================================= */
+document.getElementById('btn-finish-early').addEventListener('click', finishSession);
+document.getElementById('btn-restart').addEventListener('click', () => showView('view-selfcheck'));
+
+function finishSession() {
+  const rate = state.attempts === 0 ? 0 : Math.round((state.correctCount / state.attempts) * 100);
+  document.getElementById('score-big').textContent = rate + '%';
+  const enc = encourageMessage(rate);
+  document.getElementById('encourage').textContent = enc;
+  const list = document.getElementById('concept-list');
+  list.innerHTML = state.concepts.map(c => {
+    let n = 0;
+    if (c.mastered) n = 3;
+    else if (c.maxReached === 1) n = 2;
+    else if (c.maxReached === 0) n = 1;
+    const stars = '★'.repeat(n) + `<span class="dim">${'★'.repeat(3 - n)}</span>`;
+    return `<div class="concept-row"><span>${escapeHtml(c.chapter)} / ${escapeHtml(c.title)}</span><span class="stars">${stars}</span></div>`;
+  }).join('');
+  showView('view-result');
+}
+function encourageMessage(rate) {
+  if (rate >= 90) return "ほぼ手が動いてる！Pythonの第一歩、もう越えてます。";
+  if (rate >= 70) return "いい感じ。間違えたところこそ、いちばん伸びるところです。";
+  if (rate >= 40) return "ここからが本番。同じ問題に何度会っても大丈夫。";
+  return "今日はじめて触ったのなら十分。もう一周するだけで見える景色が変わります。";
+}
+
+/* =========================================================
+   ユーティリティ
+   ========================================================= */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+</script>
+</body>
+</html>
