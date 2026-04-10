@@ -334,6 +334,74 @@
   .concept-row:last-child { border-bottom: none; }
   .stars { color: #f5b400; letter-spacing: 2px; font-size: 16px; }
   .stars .dim { color: #e0e0e0; }
+
+  /* --- Lv.0 execution experience --- */
+  .kind-tag.lv0 { background: var(--purple-bg); color: var(--purple); }
+  .run-btn {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    background: var(--purple);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .run-btn:disabled { background: #a8a3d3; cursor: default; }
+  .lv0-result {
+    background: var(--ok-bg);
+    border: 1px solid var(--ok);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-top: 12px;
+    color: #2e4a0b;
+    opacity: 0;
+    animation: lv0FadeIn 0.4s ease forwards;
+  }
+  .lv0-output {
+    font-family: var(--code-font);
+    font-size: 15px;
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 8px;
+  }
+  .lv0-memo {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0 0 4px;
+  }
+  @keyframes lv0FadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .lv0-transition {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .lv0-transition p {
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--text);
+    margin-bottom: 24px;
+  }
+  .level-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f1f1;
+    color: var(--text-sub);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
 </style>
 </head>
 <body>
@@ -428,6 +496,17 @@
 </template>
 
 <script>
+/* =========================================================
+   Lv.0：コード実行体験（5問）
+   ========================================================= */
+const LV0_QUESTIONS = [
+  { code: 'print("こんにちは")', output: "こんにちは", memo: "print()は画面に文字を表示する命令だよ" },
+  { code: 'print(1 + 2)', output: "3", memo: "計算もできる。結果がそのまま表示される" },
+  { code: 'name = "Python"\nprint(name)', output: "Python", memo: "nameという箱にPythonを入れて、それを表示した" },
+  { code: 'print("Hello " + "World")', output: "Hello World", memo: "文字と文字は+でくっつけられる" },
+  { code: 'for i in range(3):\n    print("Hi!")', output: "Hi!\nHi!\nHi!", memo: "同じことを3回繰り返した。詳しくは後で学ぶよ" }
+];
+
 /* =========================================================
    コンテンツ定義：9 concepts × 3形式 = 27問
    ========================================================= */
@@ -788,7 +867,9 @@ const state = {
   attempts: 0,
   correctCount: 0,
   current: null,     // { concept, kind }
-  initialLevel: 0
+  initialLevel: 0,
+  phase: 'quiz',     // 'lv0' | 'lv0-transition' | 'quiz'
+  lv0Index: 0        // 現在のLv.0問題インデックス
 };
 
 function cloneConcepts() {
@@ -841,10 +922,88 @@ function startSession(initialLevel) {
   state.attempts = 0;
   state.correctCount = 0;
   state.initialLevel = initialLevel;
+  state.lv0Index = 0;
+
   showView('view-quiz');
   updateStreakUI();
+
+  if (initialLevel === 0) {
+    state.phase = 'lv0';
+    updateProgress();
+    renderLv0Question();
+  } else {
+    state.phase = 'quiz';
+    updateProgress();
+    nextQuestion();
+  }
+}
+
+/* =========================================================
+   Lv.0：コード実行体験
+   ========================================================= */
+function renderLv0Question() {
+  const q = LV0_QUESTIONS[state.lv0Index];
+  const body = document.getElementById('quiz-body');
+  const stepLabel = `${state.lv0Index + 1} / ${LV0_QUESTIONS.length}`;
+
+  body.innerHTML = `
+    <div class="quiz-card">
+      <span class="kind-tag lv0">体験</span>
+      <span class="chapter-label">Lv.0 コードを動かしてみよう (${stepLabel})</span>
+      <p class="prompt">実行して結果を見てみよう</p>
+      <pre class="code">${escapeHtml(q.code)}</pre>
+      <button class="run-btn" id="btn-run">▶ 実行する</button>
+    </div>
+    <div id="lv0-result-slot"></div>
+  `;
+  document.getElementById('btn-run').addEventListener('click', () => onLv0Run(q));
+  document.getElementById('btn-finish-early').style.display = 'none';
+}
+
+function onLv0Run(q) {
+  const btn = document.getElementById('btn-run');
+  btn.disabled = true;
+  const delay = 300 + Math.random() * 200;
+  setTimeout(() => {
+    const slot = document.getElementById('lv0-result-slot');
+    slot.innerHTML = `
+      <div class="lv0-result">
+        <div class="lv0-output">${escapeHtml(q.output)}</div>
+        <p class="lv0-memo">💡 ${escapeHtml(q.memo)}</p>
+        <button class="primary-btn" id="btn-lv0-next">つぎへ</button>
+      </div>
+    `;
+    document.getElementById('btn-lv0-next').addEventListener('click', advanceLv0);
+    slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, delay);
+}
+
+function advanceLv0() {
+  state.lv0Index++;
   updateProgress();
-  nextQuestion();
+  if (state.lv0Index >= LV0_QUESTIONS.length) {
+    showLv0Transition();
+  } else {
+    renderLv0Question();
+    window.scrollTo(0, 0);
+  }
+}
+
+function showLv0Transition() {
+  state.phase = 'lv0-transition';
+  const body = document.getElementById('quiz-body');
+  body.innerHTML = `
+    <div class="lv0-transition">
+      <p>コードを動かす感覚がつかめたね。<br>ここからは、コードの意味を考えてみよう！</p>
+      <button class="primary-btn" id="btn-start-quiz">はじめる</button>
+    </div>
+  `;
+  document.getElementById('btn-start-quiz').addEventListener('click', () => {
+    state.phase = 'quiz';
+    document.getElementById('btn-finish-early').style.display = '';
+    updateProgress();
+    nextQuestion();
+  });
 }
 
 /* =========================================================
@@ -895,6 +1054,7 @@ function renderQuestion(concept, kind) {
   body.innerHTML = `
     <div class="quiz-card">
       <span class="kind-tag ${kind}">${tagLabel}</span>
+      <span class="level-badge">Lv.1</span>
       <span class="chapter-label">${concept.chapter} / ${concept.title}</span>
       <p class="prompt">${escapeHtml(q.prompt)}</p>
       ${codeBlock}
@@ -1058,17 +1218,35 @@ function showFeedback(ok) {
    プログレス・ストリーク
    ========================================================= */
 function updateProgress() {
-  const total = state.concepts.length * 3;
-  let done = 0;
-  state.concepts.forEach(c => {
-    if (c.mastered) done += 3;
-    else if (c.maxReached >= 0) done += (c.maxReached + 1);
-  });
+  let total, done;
+  if (state.initialLevel === 0) {
+    total = LV0_QUESTIONS.length + state.concepts.length * 3;
+    if (state.phase === 'lv0' || state.phase === 'lv0-transition') {
+      done = state.lv0Index;
+    } else {
+      done = LV0_QUESTIONS.length;
+      state.concepts.forEach(c => {
+        if (c.mastered) done += 3;
+        else if (c.maxReached >= 0) done += (c.maxReached + 1);
+      });
+    }
+  } else {
+    total = state.concepts.length * 3;
+    done = 0;
+    state.concepts.forEach(c => {
+      if (c.mastered) done += 3;
+      else if (c.maxReached >= 0) done += (c.maxReached + 1);
+    });
+  }
   const pct = Math.round((done / total) * 100);
   document.getElementById('progress-bar').style.width = pct + '%';
 }
 function updateStreakUI() {
   const el = document.getElementById('streak');
+  if (state.phase === 'lv0' || state.phase === 'lv0-transition') {
+    el.classList.add('hidden');
+    return;
+  }
   if (state.streak >= 2) {
     el.classList.remove('hidden');
     el.textContent = `🔥 ${state.streak}`;
