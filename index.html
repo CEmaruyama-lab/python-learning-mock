@@ -711,8 +711,17 @@ function onArrangeCheck() {
 /* ---------- write ---------- */
 function normalize(s) {
   return (s || '')
-    .replace(/\s+/g, '')
-    .replace(/"/g, "'");
+    .replace(/[\s\u3000]+/g, '')           // 半角・全角スペース、改行等を除去
+    .replace(/[""「」『』\uFF02]/g, "'")    // 各種ダブルクォート → '
+    .replace(/[''\u2018\u2019\uFF07]/g, "'") // 各種シングルクォート → '
+    .replace(/\uFF08/g, '(')               // 全角括弧 → 半角
+    .replace(/\uFF09/g, ')')
+    .replace(/\uFF1A/g, ':')               // 全角コロン → 半角
+    .replace(/\uFF1D/g, '=')               // 全角イコール → 半角
+    .replace(/\uFF1E/g, '>')               // 全角不等号 → 半角
+    .replace(/\uFF1C/g, '<')
+    .replace(/\u2265/g, '>=')              // ≥ → >=
+    .replace(/\u2264/g, '<=');             // ≤ → <=
 }
 function onWriteCheck() {
   const { concept } = state.current;
