@@ -935,29 +935,29 @@ const CONCEPT_DATA = [
     diagram: null, hasFix: true,
     questions: {
       select: {
-        prompt: "このコードはエラーになります。何が原因？",
-        code: 'x = 10\nif x > 5:\nprint("big")',
-        choices: ['print の前にインデント（スペース）が無いから', 'if の後ろの : が無いから', 'x が未定義だから', '"big" の書き方が違うから'],
+        prompt: "このコードを実行すると、何が表示される？",
+        code: 'x = 10\nif x > 5:\n    print("big")',
+        choices: ['big', 'エラーになる', '何も表示されない', 'x'],
         answerIdx: 0,
-        feedbackOK: "Pythonは「if の中身」をインデントで判定します。インデントがないと IndentationError です。",
-        feedbackNG: "Python では if の中で実行する行は、必ず半角スペース（通常4つ）でインデントします。これが無いと構文エラーになります。",
-        tip: "他の言語の { } の代わりに、Pythonはインデントでブロックを表します。"
+        feedbackOK: "x は 10 で、10 > 5 は True なので、if の中が実行されます。",
+        feedbackNG: "if の条件が True のとき、インデントされた行が実行されます。10 > 5 は True なので big が表示されます。",
+        tip: "if文は「条件が True なら中を実行する」というシンプルな仕組みです。"
       },
       arrange: {
-        prompt: "正しくインデント付きで動くコードに並べかえよう。",
+        prompt: "x が 5 より大きければ big と表示するコードに並べかえよう。",
         lines: ['x = 10', 'if x > 5:', '    print("big")'],
         answer: [0, 1, 2],
-        feedbackOK: "インデント付きの行が if の中身になっています。",
-        feedbackNG: "print の前に半角スペースが入っているピースを、if の下に置きます。",
+        feedbackOK: "変数の準備 → 条件判定 → 実行、の流れができています。",
+        feedbackNG: "まず x に値を入れて、それから if で条件を書いて、最後に print です。",
         tip: null
       },
       write: {
-        prompt: 'x = 10 で、x が 5 より大きければ "big" と表示するコードを正しいインデントで書こう。',
+        prompt: 'score = 80 で、score が 60 以上なら "合格" と表示するコードを書こう。',
         placeholder: 'ここにコードを書く',
-        acceptPatterns: ['x=10ifx>5:print("big")', 'x=10ifx>5:\tprint("big")'],
-        feedbackOK: "インデント付きで正しく書けています！",
-        feedbackNG: '例：\nx = 10\nif x > 5:\n    print("big")\nprint の前に半角スペース4つを忘れずに。',
-        tip: "Pythonでは通常スペース4つでインデントします。"
+        acceptPatterns: ['score=80ifscore>=60:print("合格")', 'score=80ifscore>=60:print(\'合格\')'],
+        feedbackOK: "条件分岐が正しく書けています！",
+        feedbackNG: '例：\nscore = 80\nif score >= 60:\n    print("合格")\n>= は「以上」を意味します。',
+        tip: "比較演算子: > より大きい、>= 以上、< より小さい、<= 以下"
       },
       fix: {
         type: "indent",
