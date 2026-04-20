@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python学習モック v2</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-page: #F1EFE8;
+    --text: #2C2C2A;
+    --text-sub: #888780;
+    --text-hint: #B4B2A9;
+    --border: rgba(0,0,0,0.15);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-pill: 20px;
+
+    --ok: #639922;
+    --ok-bg: #EAF3DE;
+    --ok-light: #C0DD97;
+    --ok-dark: #27500A;
+    --ng: #E24B4A;
+    --ng-bg: #FCEBEB;
+    --ng-light: #F09595;
+    --ng-dark: #501313;
+
+    --purple: #534AB7;
+    --purple-bg: #EEEDFE;
+    --purple-light: #AFA9EC;
+    --purple-dark: #3C3489;
+
+    --tag-select: #185FA5;
+    --tag-select-bg: #E6F1FB;
+    --tag-arrange: #854F0B;
+    --tag-arrange-bg: #FAEEDA;
+    --tag-write: #3B6D11;
+    --tag-write-bg: #EAF3DE;
+    --tag-fix: #993C1D;
+    --tag-fix-bg: #FAECE7;
+
+    --blue: #378ADD;
+    --blue-bg: #E6F1FB;
+
+    --gray50: #F1EFE8;
+
+    --font-ui: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+    --font-mono: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    -webkit-text-size-adjust: 100%;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+    min-height: 100vh;
+    position: relative;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* === Animations === */
+  @keyframes fbSlideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes streakPop {
+    0%   { transform: scale(0.8); opacity: 0; }
+    60%  { transform: scale(1.08); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes xpFloat {
+    0%   { transform: translateY(20px); opacity: 0; }
+    25%  { transform: translateY(10px); opacity: 1; }
+    80%  { opacity: 1; }
+    100% { transform: translateY(-40px); opacity: 0; }
+  }
+  @keyframes rippleOut {
+    0%   { width: 60px; height: 60px; opacity: 0.9; }
+    100% { width: 320px; height: 320px; opacity: 0; }
+  }
+  @keyframes burstPop {
+    0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+    40%  { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    70%  { transform: translate(-50%, -50%) scale(1); }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+  @keyframes drawCheck {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* === Selfcheck === */
+  .selfcheck-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 4px 0;
+  }
+  .brand-mark {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--text-sub); letter-spacing: 0.4px; font-weight: 500;
+  }
+  .selfcheck-card {
+    background: var(--purple-bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 20px 24px;
+    margin-top: 28px;
+  }
+  .selfcheck-card h1 {
+    font-size: 20px; margin: 0 0 10px;
+    color: var(--purple-dark); font-weight: 500; line-height: 1.45; letter-spacing: 0.2px;
+  }
+  .selfcheck-card p {
+    margin: 0 0 0; font-size: 13px;
+    color: var(--text-sub); line-height: 1.6;
+  }
+  .selfcheck-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .selfcheck-btn {
+    display: flex; flex-direction: column; gap: 2px;
+    width: 100%; text-align: left;
+    padding: 12px 16px;
+    background: #fff;
+    border: 0.5px solid var(--purple-light);
+    border-radius: var(--radius-sm);
+    cursor: pointer; font-family: inherit;
+    transition: background 140ms ease;
+  }
+  .selfcheck-btn:active { background: var(--purple-bg); }
+  .selfcheck-btn .label { font-size: 14px; font-weight: 500; color: var(--purple-dark); letter-spacing: 0.2px; }
+  .selfcheck-btn .sub { font-size: 12px; color: var(--text-sub); line-height: 1.4; }
+  .logo-line {
+    text-align: center; font-size: 12px;
+    color: var(--text-hint); margin-top: 32px; letter-spacing: 0.4px;
+  }
+
+  /* === Intro (today's goal) === */
+  .intro-label {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; color: var(--text-sub);
+    letter-spacing: 0.5px; text-transform: uppercase; font-weight: 500;
+  }
+  .intro-label .dot { width: 4px; height: 4px; border-radius: 2px; background: var(--ok); }
+  .intro-hero { font-size: 22px; font-weight: 500; color: var(--text); line-height: 1.4; margin-top: 10px; }
+  .intro-hero .accent { color: var(--purple); }
+  .intro-sub { font-size: 14px; color: var(--text-sub); line-height: 1.6; margin-top: 4px; }
+  .intro-path { margin-top: 22px; display: flex; flex-direction: column; }
+  .intro-step {
+    display: flex; align-items: center; gap: 14px; padding: 12px 0;
+  }
+  .intro-rail {
+    position: relative; width: 28px; flex-shrink: 0; align-self: stretch;
+  }
+  .intro-rail .line-top {
+    position: absolute; left: 13px; top: 0; height: 12px; width: 0.5px;
+    background: var(--border);
+  }
+  .intro-rail .line-bottom {
+    position: absolute; left: 13px; bottom: 0; top: 40px; width: 0.5px;
+    background: var(--border);
+  }
+  .intro-node {
+    position: absolute; left: 4px; top: 12px;
+    width: 20px; height: 20px; border-radius: 10px;
+    background: var(--bg); border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--text-sub); font-weight: 500;
+  }
+  .intro-step-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .intro-step-top { display: flex; align-items: center; gap: 8px; }
+  .intro-step-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .intro-step-desc { font-size: 12px; color: var(--text-sub); }
+  .intro-spacer { flex: 1; }
+
+  /* === Quiz header === */
+  .quiz-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  }
+  .progress-wrap {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+  }
+  .progress-track {
+    flex: 1; height: 6px; background: var(--gray50);
+    border-radius: 3px; overflow: hidden; position: relative;
+  }
+  .progress-bar {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: var(--ok); border-radius: 3px;
+    width: 0%; transition: width 0.4s cubic-bezier(.2,.8,.2,1);
+  }
+  .progress-counter {
+    font-size: 12px; color: var(--text-sub);
+    font-variant-numeric: tabular-nums; min-width: 32px; text-align: right;
+  }
+  .streak {
+    display: none; align-items: center; gap: 4px;
+    height: 22px; padding: 0 8px 0 6px;
+    background: var(--gray50); color: var(--text-sub);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+  .streak.visible { display: inline-flex; }
+  .streak.active {
+    background: #FFF3E8; color: #B9541A;
+    border-color: #F2C59B;
+    animation: streakPop 260ms cubic-bezier(.2,.9,.3,1.2);
+  }
+
+  /* === Quiz card === */
+  .quiz-card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .kind-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; padding: 0 11px;
+    border-radius: var(--radius-pill);
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.3px; line-height: 1;
+  }
+  .kind-tag .tag-dot {
+    width: 3px; height: 3px; border-radius: 2px;
+    background: currentColor; opacity: 0.35;
+  }
+  .kind-tag .tag-ja { font-size: 11px; opacity: 0.82; }
+  .kind-tag.select { background: var(--tag-select-bg); color: var(--tag-select); }
+  .kind-tag.arrange { background: var(--tag-arrange-bg); color: var(--tag-arrange); }
+  .kind-tag.write { background: var(--tag-write-bg); color: var(--tag-write); }
+  .kind-tag.fix { background: var(--tag-fix-bg); color: var(--tag-fix); }
+  .chapter-label {
+    font-size: 12px; color: var(--text-hint); margin-top: 8px;
+    font-weight: 400; letter-spacing: 0.2px;
+  }
+  .prompt {
+    font-size: 15px; line-height: 1.6; margin: 8px 0 14px;
+    font-weight: 400;
+  }
+  pre.code {
+    background: var(--gray50);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 13px; line-height: 1.6;
+    overflow-x: auto; margin: 0 0 14px;
+    white-space: pre;
+  }
+
+  /* === Select choices === */
+  .choice-btn {
+    display: block; width: 100%;
+    min-height: 44px; margin-bottom: 8px;
+    padding: 10px 14px;
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 13px; font-weight: 400;
+    text-align: left; cursor: pointer;
+    color: var(--text); line-height: 1.4;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .choice-btn:active { background: #fafafa; }
+  .choice-btn.picked { border-color: var(--purple-light); background: var(--purple-bg); color: var(--purple-dark); }
+  .choice-btn.correct { border-color: var(--ok-light); background: var(--ok-bg); color: var(--ok-dark); }
+  .choice-btn.wrong { border-color: var(--ng-light); background: var(--ng-bg); color: var(--ng-dark); }
+  .choice-btn[disabled] { opacity: 0.6; cursor: default; }
+
+  /* === Arrange === */
+  .arrange-dropzone {
+    min-height: 80px;
+    border: 0.5px dashed var(--purple-light);
+    border-radius: var(--radius-sm);
+    padding: 10px; background: var(--gray50);
+    margin-bottom: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .arrange-slot-empty {
+    min-height: 34px;
+    border: 0.5px dashed var(--border);
+    border-radius: 6px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+  }
+  .arrange-slot-empty .slot-num {
+    font-size: 10px; font-weight: 500; color: var(--text-hint);
+    width: 14px; text-align: center;
+  }
+  .arrange-slot-empty .slot-text { font-size: 12px; color: var(--text-hint); }
+  .arrange-bank-label {
+    font-size: 11px; color: var(--text-sub); font-weight: 500;
+    letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .arrange-bank { display: flex; flex-direction: column; gap: 6px; min-height: 44px; }
+  .piece {
+    width: 100%; text-align: left;
+    min-height: 36px; padding: 8px 10px;
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 13px; font-weight: 400;
+    cursor: pointer; white-space: pre;
+    overflow-x: auto; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .piece:active { background: #fafafa; }
+  .piece .piece-num {
+    font-family: var(--font-ui); font-size: 10px; font-weight: 500;
+    color: var(--text-hint); opacity: 0.7; width: 14px; text-align: center; flex-shrink: 0;
+  }
+  .piece .piece-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .piece .piece-x { flex-shrink: 0; opacity: 0.5; }
+  .arrange-dropzone .piece {
+    border-color: var(--purple-light); background: var(--purple-bg); color: var(--purple-dark);
+  }
+  .arrange-dropzone .piece .piece-num { color: var(--purple-dark); }
+  .piece.correct { border-color: var(--ok-light); background: var(--ok-bg); color: var(--ok-dark); }
+  .piece.wrong { border-color: var(--ng-light); background: var(--ng-bg); color: var(--ng-dark); }
+  .arrange-bank-empty {
+    min-height: 36px; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--text-hint);
+    background: var(--gray50); border-radius: 6px;
+    border: 0.5px dashed var(--border);
+  }
+
+  /* === Write === */
+  textarea.write-area {
+    width: 100%; min-height: 110px;
+    padding: 10px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 13px; line-height: 1.6;
+    resize: vertical; color: var(--text);
+    outline: none; tab-size: 4;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  textarea.write-area:focus { border-color: var(--purple-light); }
+
+  /* === Fix ErrorBox === */
+  .error-box {
+    background: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .error-label {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--ng);
+    color: #fff; font-size: 10px; font-weight: 500;
+    padding: 2px 7px; border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+  .error-text {
+    margin: 0; font-family: var(--font-mono);
+    font-size: 12px; line-height: 1.55;
+    color: var(--gray50); white-space: pre; overflow-x: auto;
+  }
+
+  /* === Fix bank === */
+  .fix-code-zone {
+    background: var(--gray50);
+    border: 0.5px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .fix-code-line {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: 6px; padding: 6px 10px;
+    font-family: var(--font-mono); font-size: 13px;
+    white-space: pre;
+  }
+  .fix-bug-line {
+    display: flex; align-items: center; flex-wrap: wrap;
+  }
+  .fix-target-blank {
+    display: inline-flex; align-items: center;
+    color: var(--ng-dark); background: var(--ng-bg);
+    border: 0.5px solid var(--ng-light);
+    border-radius: 4px; padding: 0 6px;
+    text-decoration: line-through;
+    text-decoration-color: var(--ng);
+  }
+  .fix-target-picked {
+    display: inline-flex; align-items: center;
+    background: var(--blue-bg);
+    border: 0.5px solid #A8CCEE;
+    border-radius: 4px; padding: 0 6px;
+    color: #0C447C;
+    transition: background 180ms ease;
+  }
+  .fix-target-picked.ok { background: var(--ok-bg); border-color: var(--ok-light); color: var(--ok-dark); }
+  .fix-target-picked.ng { background: var(--ng-bg); border-color: var(--ng-light); color: var(--ng-dark); }
+  .fix-bank-section { margin-top: 4px; }
+  .fix-bank-label {
+    font-size: 11px; color: var(--text-sub); font-weight: 500;
+    letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .fix-bank-container {
+    background: var(--gray50);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px; display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .fix-bank-btn {
+    background: var(--blue-bg);
+    border: 0.5px solid #A8CCEE;
+    border-radius: 6px; padding: 6px 12px;
+    font-family: var(--font-mono); font-size: 13px;
+    color: #0C447C; cursor: pointer; min-height: 36px;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .fix-bank-btn.picked {
+    background: var(--purple-bg); border-color: var(--purple-light);
+    color: var(--purple-dark);
+  }
+
+  /* === Fix indent editor === */
+  .indent-editor {
+    background: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 10px 0;
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--gray50);
+  }
+  .indent-line {
+    display: flex; align-items: center;
+    padding: 3px 12px;
+    cursor: default;
+    transition: background 160ms ease;
+    border-left: 2px solid transparent;
+  }
+  .indent-line.selectable { cursor: pointer; }
+  .indent-line.selected { background: rgba(83,74,183,0.22); border-left-color: var(--purple); }
+  .indent-line.wrong-line { border-left-color: var(--ng); }
+  .indent-line.right-line { border-left-color: var(--ok); }
+  .indent-line-num {
+    width: 18px; color: rgba(255,255,255,0.3);
+    font-variant-numeric: tabular-nums; font-size: 11px; flex-shrink: 0;
+  }
+  .indent-line-code {
+    transition: margin-left 220ms cubic-bezier(.2,.8,.2,1);
+    white-space: pre;
+  }
+  .indent-indicator {
+    margin-left: 8px; font-size: 10px; color: rgba(255,255,255,0.35);
+    font-family: var(--font-ui);
+  }
+  .indent-controls {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 10px; margin-top: 8px;
+    background: var(--gray50);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .indent-controls .ctrl-label {
+    font-size: 11px; color: var(--text-sub); letter-spacing: 0.3px;
+  }
+  .indent-controls .ctrl-label span { color: var(--purple-dark); font-family: var(--font-mono); }
+  .indent-btn {
+    height: 30px; padding: 0 10px;
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+    color: var(--purple-dark);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .indent-btn:disabled { color: var(--text-hint); cursor: default; }
+
+  /* === Buttons === */
+  .primary-btn {
+    display: block; width: 100%;
+    min-height: 48px; margin-top: 12px;
+    padding: 12px 16px;
+    background: var(--purple);
+    color: #fff; border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    letter-spacing: 0.2px;
+    transition: background 120ms ease, transform 120ms ease;
+  }
+  .primary-btn:active { transform: scale(0.985); }
+  .primary-btn:disabled { background: var(--gray50); color: var(--text-hint); cursor: default; }
+  .primary-btn:disabled:active { transform: none; }
+  .ghost-btn {
+    display: block; width: 100%;
+    min-height: 40px; margin-top: 8px;
+    padding: 10px 16px;
+    background: transparent; color: var(--text-sub);
+    border: none; border-radius: var(--radius-sm);
+    font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* === Feedback === */
+  .feedback {
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    animation: fbSlideIn 260ms cubic-bezier(.2,.8,.2,1);
+    margin-top: 4px;
+  }
+  .feedback.ok { background: var(--ok-bg); border: 0.5px solid var(--ok-light); }
+  .feedback.ng { background: var(--ng-bg); border: 0.5px solid var(--ng-light); }
+  .feedback-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .feedback-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 500; letter-spacing: 0.2px;
+  }
+  .feedback.ok .feedback-title { color: var(--ok-dark); }
+  .feedback.ng .feedback-title { color: var(--ng-dark); }
+  .feedback-xp {
+    font-size: 11px; font-weight: 500; opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+  .feedback.ok .feedback-xp { color: var(--ok-dark); }
+  .feedback-body {
+    font-size: 13px; line-height: 1.6;
+  }
+  .feedback.ok .feedback-body { color: #3F6E15; }
+  .feedback.ng .feedback-body { color: #B83332; }
+  .feedback .tip {
+    background: rgba(255,255,255,0.5);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .feedback.ok .tip { color: #3F6E15; }
+  .feedback.ng .tip { color: #B83332; }
+  .feedback .diagram {
+    margin-top: 8px; background: #fff;
+    border-radius: 8px; padding: 10px;
+  }
+  .feedback .diagram svg {
+    width: 100%; max-width: 360px; height: auto;
+    display: block; margin: 0 auto;
+  }
+  .hint-text {
+    font-size: 13px; color: var(--text-sub); line-height: 1.6;
+    margin: 4px 0 8px;
+  }
+
+  /* === Burst overlay === */
+  .burst-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 50;
+    overflow: hidden;
+  }
+  .burst-ripple {
+    position: absolute; top: 42%; left: 50%;
+    width: 60px; height: 60px; border-radius: 50%;
+    border: 1px solid var(--ok);
+    transform: translate(-50%, -50%);
+    animation: rippleOut 720ms cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  .burst-check {
+    position: absolute; top: 42%; left: 50%;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--ok);
+    transform: translate(-50%, -50%);
+    animation: burstPop 520ms cubic-bezier(.2,.9,.3,1.2) forwards;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .burst-xp {
+    position: absolute; top: 42%; left: 50%;
+    transform: translate(-50%, 20px);
+    animation: xpFloat 900ms cubic-bezier(.2,.7,.2,1) forwards;
+    font-size: 13px; font-weight: 500;
+    color: var(--ok-dark); background: var(--ok-bg);
+    border: 0.5px solid var(--ok-light);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px; font-variant-numeric: tabular-nums;
+  }
+  .burst-streak {
+    position: absolute; top: 42%; left: 50%;
+    transform: translate(-50%, 52px);
+    animation: xpFloat 900ms 120ms cubic-bezier(.2,.7,.2,1) forwards;
+    font-size: 12px; font-weight: 500;
+    color: #B9541A; background: #FFF3E8;
+    border: 0.5px solid #F2C59B;
+    border-radius: var(--radius-pill);
+    padding: 3px 9px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+
+  /* === Result === */
+  .result-celebration {
+    background: var(--purple-bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px 20px;
+    margin-bottom: 14px;
+  }
+  .result-celebration .label {
+    font-size: 11px; font-weight: 500;
+    color: var(--purple-dark); letter-spacing: 0.6px;
+    text-transform: uppercase; opacity: 0.7;
+  }
+  .result-celebration h2 {
+    font-size: 22px; font-weight: 500;
+    color: var(--purple-dark); line-height: 1.3;
+    margin: 4px 0; letter-spacing: 0.2px;
+  }
+  .result-celebration .sub {
+    font-size: 14px; color: var(--purple-dark);
+    opacity: 0.8; line-height: 1.6;
+  }
+  .result-progress-card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px 20px;
+    margin-bottom: 14px;
+  }
+  .result-progress-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .result-progress-header h3 {
+    font-size: 18px; font-weight: 500; color: var(--text);
+    margin: 0; letter-spacing: 0.2px;
+  }
+  .result-progress-header .count {
+    font-size: 12px; color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .result-summary {
+    font-size: 14px; color: var(--text); line-height: 1.6; margin-bottom: 16px;
+  }
+  .result-summary .highlight { color: var(--ok); font-weight: 500; }
+
+  /* === Skill path === */
+  .skill-path { position: relative; display: flex; flex-direction: column; }
+  .skill-path-item { display: flex; align-items: stretch; min-height: 58px; }
+  .skill-rail { width: 48px; flex-shrink: 0; position: relative; }
+  .skill-rail .seg {
+    position: absolute; left: 23px; width: 2px;
+  }
+  .skill-rail .seg-top { top: 0; bottom: 50%; }
+  .skill-rail .seg-bottom { top: 50%; bottom: 0; }
+  .skill-node {
+    position: absolute; left: 7px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 34px; border-radius: 17px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 200ms ease;
+  }
+  .skill-node.mastered { background: var(--ok); border: none; }
+  .skill-node.in-progress { background: #fff; border: 0.5px solid var(--purple-light); }
+  .skill-node.not-started { background: #fff; border: 0.5px solid var(--border); }
+  .skill-body {
+    flex: 1; padding: 10px 0 10px 4px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .skill-name { font-size: 13px; font-weight: 500; }
+  .skill-name.mastered { color: var(--text); }
+  .skill-name.dim { color: var(--text-sub); }
+  .skill-status { font-size: 11px; letter-spacing: 0.3px; }
+  .skill-status.mastered { color: var(--ok); }
+  .skill-status.dim { color: var(--text-sub); }
+
+  /* === Stat cards === */
+  .stat-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .stat-card {
+    flex: 1;
+    background: var(--gray50);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .stat-card .stat-label { font-size: 11px; color: var(--text-sub); letter-spacing: 0.3px; }
+  .stat-card .stat-value {
+    display: flex; align-items: baseline; gap: 2px;
+  }
+  .stat-card .stat-num { font-size: 18px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+  .stat-card .stat-unit { font-size: 11px; color: var(--text-sub); }
+
+  /* === Stars === */
+  .stars { letter-spacing: 2px; font-size: 16px; }
+  .star.filled { color: #f5b400; }
+  .star.dim { color: #e0e0e0; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== Selfcheck ===== -->
+  <section class="view active" id="view-selfcheck">
+    <div class="selfcheck-top">
+      <div class="brand-mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="1" width="14" height="14" rx="4" stroke="#534AB7" stroke-width="1" fill="none"/>
+          <path d="M5 5h3a2 2 0 0 1 2 2v2H7m3 2H7a2 2 0 0 1-2-2V7h3" stroke="#534AB7" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>pylearn</span>
+      </div>
+      <span style="font-size:12px;color:var(--text-hint)">v2</span>
+    </div>
+    <div class="selfcheck-card">
+      <h1>Pythonを学ぶ前に、<br>質問させてください。</h1>
+      <p>1つだけ教えてください。<br>あなたに合わせて進めます。</p>
+    </div>
+    <div class="selfcheck-buttons">
+      <button class="selfcheck-btn" data-level="0">
+        <span class="label">初めて（ほとんど触ったことがない）</span>
+        <span class="sub">ゼロから、ゆっくりはじめる</span>
+      </button>
+      <button class="selfcheck-btn" data-level="1">
+        <span class="label">少し触ったことがある</span>
+        <span class="sub">変数や print はなんとなく</span>
+      </button>
+      <button class="selfcheck-btn" data-level="2">
+        <span class="label">基礎はわかる</span>
+        <span class="sub">関数やループは書ける</span>
+      </button>
+    </div>
+    <p class="logo-line">Python learning mock v2</p>
+  </section>
+
+  <!-- ===== Intro (today's goal) ===== -->
+  <section class="view" id="view-intro">
+    <div id="intro-body" style="padding:4px 4px 0;display:flex;flex-direction:column;min-height:calc(100vh - 80px)"></div>
+  </section>
+
+  <!-- ===== Quiz ===== -->
+  <section class="view" id="view-quiz">
+    <div class="quiz-header">
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+        <span class="progress-counter" id="progress-counter">0/30</span>
+      </div>
+      <div class="streak" id="streak">
+        <svg width="12" height="13" viewBox="0 0 12 13" fill="none">
+          <path d="M6 1c0 2-2 2.5-2 4.5a2 2 0 0 0 1 1.7C4.6 7 4.5 6.4 4.5 6c0-1 .8-1.5 1-2.3.2.8 1.5 1.6 1.5 3 0 .7-.2 1.2-.5 1.6A2.5 2.5 0 0 0 9 6C9 3.5 6 3 6 1Z" fill="currentColor"/>
+          <path d="M6 12c2.2 0 4-1.6 4-3.7 0-.9-.3-1.5-.8-2.1-.2 1-.9 1.6-1.6 1.7.3-.5.3-1.2 0-1.9C7 4.5 5.8 4 5.8 2.5 4.5 4 3 4.8 3 7.3c0 .8.3 1.5.8 2-.6 0-1-.4-1.2-1C2.3 8.9 2 9.7 2 10.3 2 11 3.8 12 6 12Z" fill="currentColor" opacity="0.9"/>
+        </svg>
+        <span id="streak-count">0</span>
+      </div>
+    </div>
+    <div id="quiz-body"></div>
+    <button class="ghost-btn" id="btn-finish-early">ここまでの結果をみる</button>
+  </section>
+
+  <!-- ===== Result ===== -->
+  <section class="view" id="view-result">
+    <div id="result-body"></div>
+  </section>
+
+</div>
+
+<!-- ===== SVG diagrams ===== -->
+<template id="svg-templates">
+  <svg id="diagram-variable-basic" viewBox="0 0 360 160" xmlns="http://www.w3.org/2000/svg">
+    <rect x="40" y="50" width="140" height="80" rx="10" fill="#EAF3DE" stroke="#639922" stroke-width="2"/>
+    <text x="110" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#639922" font-weight="700">name</text>
+    <text x="110" y="100" text-anchor="middle" font-family="monospace" font-size="18" fill="#1a1a1a">"Python"</text>
+    <path d="M200 90 L260 90" stroke="#378ADD" stroke-width="2" marker-end="url(#arr1)"/>
+    <defs><marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#378ADD"/></marker></defs>
+    <text x="310" y="96" text-anchor="middle" font-family="monospace" font-size="16" fill="#378ADD">print(name)</text>
+  </svg>
+  <svg id="diagram-variable-overwrite" viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+    <rect x="30" y="40" width="120" height="70" rx="10" fill="#FCEBEB" stroke="#E24B4A" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="90" y="30" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#E24B4A">x（古い）</text>
+    <text x="90" y="82" text-anchor="middle" font-family="monospace" font-size="20" fill="#999" text-decoration="line-through">10</text>
+    <path d="M160 75 L210 75" stroke="#378ADD" stroke-width="2" marker-end="url(#arr2)"/>
+    <defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#378ADD"/></marker></defs>
+    <rect x="220" y="40" width="120" height="70" rx="10" fill="#EAF3DE" stroke="#639922" stroke-width="2"/>
+    <text x="280" y="30" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#639922">x（新しい）</text>
+    <text x="280" y="85" text-anchor="middle" font-family="monospace" font-size="22" fill="#1a1a1a" font-weight="700">20</text>
+    <text x="180" y="150" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#666">同じ名前に代入すると、前の値は消えて上書きされる</text>
+  </svg>
+  <svg id="diagram-if-branch" viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="70" width="80" height="40" rx="8" fill="#fff" stroke="#378ADD" stroke-width="2"/>
+    <text x="60" y="95" text-anchor="middle" font-family="monospace" font-size="13" fill="#378ADD">x &gt; 5 ?</text>
+    <path d="M100 80 L170 40" stroke="#639922" stroke-width="2" marker-end="url(#arr3)"/>
+    <path d="M100 100 L170 140" stroke="#E24B4A" stroke-width="2" marker-end="url(#arr4)"/>
+    <defs>
+      <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#639922"/></marker>
+      <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#E24B4A"/></marker>
+    </defs>
+    <text x="152" y="32" text-anchor="end" font-family="sans-serif" font-size="12" fill="#639922" font-weight="700">True</text>
+    <text x="152" y="158" text-anchor="end" font-family="sans-serif" font-size="12" fill="#E24B4A" font-weight="700">False</text>
+    <rect x="180" y="20" width="160" height="40" rx="8" fill="#EAF3DE" stroke="#639922" stroke-width="2"/>
+    <text x="260" y="45" text-anchor="middle" font-family="monospace" font-size="13" fill="#2e4a0b">print("big")</text>
+    <rect x="180" y="120" width="160" height="40" rx="8" fill="#FCEBEB" stroke="#E24B4A" stroke-width="2"/>
+    <text x="260" y="145" text-anchor="middle" font-family="monospace" font-size="13" fill="#7a1c1c">print("small")</text>
+  </svg>
+</template>
+
+<script>
+/* =========================================================
+   Syntax Highlighting (vanilla port of highlight.js)
+   ========================================================= */
+const HL_KW = new Set(['def','return','if','elif','else','for','while','in','not','and','or','True','False','None','import','from','as','pass','break','continue','lambda','class','try','except','finally','raise','with','yield','is','global','nonlocal']);
+const HL_BUILTIN = new Set(['print','range','len','int','str','float','list','dict','set','tuple','input','type','bool','sum','min','max','abs','sorted','enumerate','zip','map','filter']);
+
+function hlTokens(code) {
+  const out = [];
+  let i = 0;
+  const src = String(code);
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '#') {
+      let j = i; while (j < src.length && src[j] !== '\n') j++;
+      out.push({ text: src.slice(i, j), color: '#888780' }); i = j; continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const q = ch; let j = i + 1;
+      while (j < src.length && src[j] !== q) { if (src[j] === '\\') j++; j++; }
+      j = Math.min(j + 1, src.length);
+      out.push({ text: src.slice(i, j), color: '#639922' }); i = j; continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i; while (j < src.length && /[0-9.]/.test(src[j])) j++;
+      out.push({ text: src.slice(i, j), color: '#0C447C' }); i = j; continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i; while (j < src.length && /[A-Za-z0-9_]/.test(src[j])) j++;
+      const id = src.slice(i, j);
+      let color = '#2C2C2A';
+      if (HL_KW.has(id)) color = '#534AB7';
+      else if (HL_BUILTIN.has(id)) color = '#712B13';
+      out.push({ text: id, color }); i = j; continue;
+    }
+    if (ch === ' ' || ch === '\t' || ch === '\n') {
+      let j = i; while (j < src.length && (src[j] === ' ' || src[j] === '\t' || src[j] === '\n')) j++;
+      out.push({ text: src.slice(i, j), color: null }); i = j; continue;
+    }
+    out.push({ text: ch, color: '#2C2C2A' }); i++;
+  }
+  return out;
+}
+
+function renderHL(code) {
+  return hlTokens(code).map(t =>
+    t.color ? `<span style="color:${t.color}">${escapeHtml(t.text)}</span>` : escapeHtml(t.text)
+  ).join('');
+}
+
+const DARK_COLOR_MAP = {
+  '#534AB7': '#B8B0FF',
+  '#639922': '#C5E596',
+  '#0C447C': '#8BB8E0',
+  '#712B13': '#E8A98F',
+  '#888780': 'rgba(255,255,255,0.4)',
+  '#2C2C2A': '#F1EFE8',
+};
+function renderHLDark(code) {
+  return hlTokens(code).map(t => {
+    const c = t.color ? (DARK_COLOR_MAP[t.color] || '#F1EFE8') : null;
+    return c ? `<span style="color:${c}">${escapeHtml(t.text)}</span>` : escapeHtml(t.text);
+  }).join('');
+}
+
+/* =========================================================
+   Content: 9 concepts
+   ========================================================= */
+const CONCEPT_DATA = [
+  {
+    id: "variable_basic", chapter: "変数", title: "変数の基本",
+    diagram: "diagram-variable-basic", hasFix: true,
+    questions: {
+      select: {
+        prompt: "このコードを実行すると、画面に何が表示される？",
+        code: 'name = "Python"\nprint(name)',
+        choices: ['Python', 'name', '"Python"', 'エラーになる'],
+        answerIdx: 0,
+        feedbackOK: "変数 name に入っている値 Python がそのまま表示されます。",
+        feedbackNG: 'print(name) は変数 name の「中身」を出します。クォートなしで Python と表示されます。',
+        tip: "変数は値に付けた「ラベル」のようなもの。print で中身が出ます。"
+      },
+      arrange: {
+        prompt: "Hello を表示するコードになるように並べかえよう。",
+        lines: ['msg = "Hello"', 'print(msg)'],
+        answer: [0, 1],
+        feedbackOK: "先に変数に値を入れて、あとから print で呼び出す流れです。",
+        feedbackNG: '変数に値を入れる前に print してしまうと、まだ値が無くて使えません。先に msg = "Hello" です。',
+        tip: null
+      },
+      write: {
+        prompt: 'greeting という変数に "Hi" を入れて、それを print で表示するコードを書いてみよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['greeting="Hi"print(greeting)', 'greeting="Hi";print(greeting)'],
+        feedbackOK: "代入して print する基本の流れができています！",
+        feedbackNG: '例：\ngreeting = "Hi"\nprint(greeting)',
+        tip: "= は「右の値を左のラベルに入れる」という意味です。"
+      },
+      fix: {
+        type: "bank",
+        chapter: "エラーを直す — NameError",
+        prompt: "エラーが出ているよ。どこを直せば動く？",
+        preamble: [
+          { text: 'nam = "Ada"' },
+          { text: 'print(name)', bug: true }
+        ],
+        bugLineIdx: 1,
+        bankTarget: "name",
+        bank: [
+          { id: "b1", text: "nam", correct: true },
+          { id: "b2", text: "Name", correct: false },
+          { id: "b3", text: "NAME", correct: false }
+        ],
+        errorText: "Traceback (most recent call last):\n  File \"main.py\", line 2, in <module>\n    print(name)\nNameError: name 'name' is not defined",
+        hint: "1行目で定義した変数名と、2行目で使っている名前が一致していないみたい。",
+        feedbackOK: "変数名は定義と使用で完全に一致させる必要があるよ。大文字/小文字、スペルも全て区別される。",
+        feedbackNG: "1行目をもう一度よく見て。nam と name、スペルが違うよね。",
+        tip: "NameError は「その名前、まだ作ってないよ」というPythonからの合図。"
+      }
+    }
+  },
+  {
+    id: "variable_overwrite", chapter: "変数", title: "変数の上書き",
+    diagram: "diagram-variable-overwrite", hasFix: false,
+    questions: {
+      select: {
+        prompt: "このコードを実行すると、何が表示される？",
+        code: 'x = 10\nx = 20\nprint(x)',
+        choices: ['10', '20', '10 20', 'エラーになる'],
+        answerIdx: 1,
+        feedbackOK: "後から代入した 20 が残るので、結果は 20 です。",
+        feedbackNG: "同じ変数に代入し直すと、前の値は消えて新しい値に置き換わります。最後の代入は 20 なので答えは 20。",
+        tip: "変数は「上書き」されます。前の値は消えてしまいます。"
+      },
+      arrange: {
+        prompt: "x を 5 から 8 に上書きして表示するコードに並べかえよう。",
+        lines: ['x = 5', 'x = 8', 'print(x)'],
+        answer: [0, 1, 2],
+        feedbackOK: "上書き → 表示の順番がしっかりできています。",
+        feedbackNG: "print は最後です。先に 5 を入れて → 8 で上書き → それから print します。",
+        tip: null
+      },
+      write: {
+        prompt: 'count という変数にまず 1 を入れて、そのあと 99 に上書きして、最後に print してみよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['count=1count=99print(count)', 'count=1;count=99;print(count)'],
+        feedbackOK: "きれいに上書きできています！最後に残るのは 99 ですね。",
+        feedbackNG: "例：\ncount = 1\ncount = 99\nprint(count)",
+        tip: null
+      }
+    }
+  },
+  {
+    id: "variable_calc", chapter: "変数", title: "変数で計算する",
+    diagram: null, hasFix: false,
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'a = 3\nb = 7\nprint(a + b)',
+        choices: ['37', '10', 'a + b', 'エラーになる'],
+        answerIdx: 1,
+        feedbackOK: "3 + 7 で 10。変数同士を足すこともできます。",
+        feedbackNG: "a と b は数値なので、+ は足し算になります。3 + 7 = 10 です。",
+        tip: null
+      },
+      arrange: {
+        prompt: "x と y を足した結果を表示するコードに並べかえよう。",
+        lines: ['x = 5', 'y = 3', 'print(x + y)'],
+        answer: [0, 1, 2],
+        feedbackOK: "変数を2つ用意してから足し算、できています！",
+        feedbackNG: "先に2つの変数を用意しないと、print(x + y) で使えません。x → y → print の順です。",
+        tip: null
+      },
+      write: {
+        prompt: 'a に 10、b に 20 を入れて、a + b の結果を print しよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['a=10b=20print(a+b)', 'a=10;b=20;print(a+b)'],
+        feedbackOK: "変数を使った計算の基本形です！",
+        feedbackNG: "例：\na = 10\nb = 20\nprint(a + b)",
+        tip: null
+      }
+    }
+  },
+  {
+    id: "variable_case", chapter: "変数", title: "大文字と小文字は別物",
+    diagram: null, hasFix: true,
+    questions: {
+      select: {
+        prompt: "このコードはエラーになります。なぜ？",
+        code: 'msg = "hello"\nprint(Msg)',
+        choices: ['msg と Msg は別の変数として扱われるから', 'print は小文字しか受け付けないから', '"hello" がダブルクォートだから', 'msg は予約語だから'],
+        answerIdx: 0,
+        feedbackOK: "Pythonは大文字小文字を厳密に区別します。msg と Msg は別物です。",
+        feedbackNG: "Pythonにとって msg と Msg は完全に別の名前。Msg という変数は定義されていないので NameError になります。",
+        tip: "Pythonは大文字小文字を区別する言語です。"
+      },
+      arrange: {
+        prompt: "score に 100 を入れて表示するコードに並べかえよう。",
+        lines: ['score = 100', 'print(score)'],
+        answer: [0, 1],
+        feedbackOK: "シンプルですが、名前を正しく揃えるのが大事です。",
+        feedbackNG: "先に score に値を入れて、その後 print(score)。名前のスペルも揃えましょう。",
+        tip: null
+      },
+      write: {
+        prompt: 'myName という変数に "Taro" を入れて print で表示しよう。大文字・小文字に気をつけて！',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['myName="Taro"print(myName)', 'myName="Taro";print(myName)'],
+        feedbackOK: "大文字小文字を揃えられていますね。",
+        feedbackNG: '例：\nmyName = "Taro"\nprint(myName)\n変数の名前は宣言した時とまったく同じに書きます。',
+        tip: "myname と myName は別の変数になります。"
+      },
+      fix: {
+        type: "bank",
+        chapter: "エラーを直す — NameError（大文字小文字）",
+        prompt: "エラーが出ているよ。どこを直せば動く？",
+        preamble: [
+          { text: 'myName = "Taro"' },
+          { text: 'print(myname)', bug: true }
+        ],
+        bugLineIdx: 1,
+        bankTarget: "myname",
+        bank: [
+          { id: "b1", text: "myName", correct: true },
+          { id: "b2", text: "Myname", correct: false },
+          { id: "b3", text: "MYNAME", correct: false }
+        ],
+        errorText: "Traceback (most recent call last):\n  File \"main.py\", line 2, in <module>\n    print(myname)\nNameError: name 'myname' is not defined",
+        hint: "Python は大文字と小文字を区別するよ。1行目の変数名をよく見て。",
+        feedbackOK: "myName と myname は Python にとって別の名前。大文字小文字は正確に一致させよう。",
+        feedbackNG: "1行目は myName（Nが大文字）。2行目の myname と一致していないよ。",
+        tip: "Python は myname, myName, MyName を全て別の変数として扱う。"
+      }
+    }
+  },
+  {
+    id: "variable_type", chapter: "変数", title: "型のちがい（文字列と数値）",
+    diagram: null, hasFix: false,
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'x = "3"\ny = "7"\nprint(x + y)',
+        choices: ['10', '37', '"3" + "7"', 'エラーになる'],
+        answerIdx: 1,
+        feedbackOK: "文字列同士の + は連結になります。\"3\" と \"7\" をつなげて \"37\" です。",
+        feedbackNG: 'クォートが付いているので x も y も文字列。文字列の + は「くっつける」意味なので 37 になります。',
+        tip: '"3" は数値の3ではなく、文字の3。見た目が同じでも型が違います。'
+      },
+      arrange: {
+        prompt: "数値の 3 と 7 を足して結果を表示するコードに並べかえよう。",
+        lines: ['a = 3', 'b = 7', 'print(a + b)'],
+        answer: [0, 1, 2],
+        feedbackOK: "クォートなしの数値同士なので、+ は足し算になります。",
+        feedbackNG: "クォートが付いていなければ数値です。a → b → print の順で並べて、結果は 10 になります。",
+        tip: null
+      },
+      write: {
+        prompt: '数値の 5 と 数値の 3 を足した結果を print してみよう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['print(5+3)', 'a=5b=3print(a+b)', 'a=5;b=3;print(a+b)'],
+        feedbackOK: "数値の + は足し算。結果は 8 ですね。",
+        feedbackNG: "例：\nprint(5 + 3)\nクォートを付けると文字列になるので注意！",
+        tip: null
+      }
+    }
+  },
+  {
+    id: "if_basic", chapter: "if文", title: "if文の基本",
+    diagram: "diagram-if-branch", hasFix: false,
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'x = 10\nif x > 5:\n    print("big")',
+        choices: ['big', '10', '何も表示されない', 'エラーになる'],
+        answerIdx: 0,
+        feedbackOK: "x は 10 で、5 より大きいので条件は True。print が実行されます。",
+        feedbackNG: "x > 5 は 10 > 5 で True。True のときだけ下の print が動くので、big が表示されます。",
+        tip: "if の条件が True のときだけ、中のコードが実行されます。"
+      },
+      arrange: {
+        prompt: "x が 5 より大きければ big と表示するコードに並べかえよう。",
+        lines: ['x = 10', 'if x > 5:', '    print("big")'],
+        answer: [0, 1, 2],
+        feedbackOK: "変数 → 条件 → 実行、という流れができています。",
+        feedbackNG: "先に x を用意して、次に if の条件、最後にインデント付きの print。順番が大事です。",
+        tip: null
+      },
+      write: {
+        prompt: '変数 age が 20 以上のとき "adult" と表示するコードを書いてみよう。age は自分で決めてOK。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['age=20ifage>=20:print("adult")', 'age=20ifage>=20:\tprint("adult")', 'age=25ifage>=20:print("adult")'],
+        feedbackOK: "条件とインデントの組み合わせ、できています！",
+        feedbackNG: '例：\nage = 20\nif age >= 20:\n    print("adult")\n「〜以上」は >= を使います。',
+        tip: "「以上」は >=、「より大きい」は > です。"
+      }
+    }
+  },
+  {
+    id: "if_else", chapter: "if文", title: "if と else",
+    diagram: "diagram-if-branch", hasFix: false,
+    questions: {
+      select: {
+        prompt: "このコードの結果は？",
+        code: 'x = 3\nif x > 5:\n    print("big")\nelse:\n    print("small")',
+        choices: ['big', 'small', 'big small', '何も表示されない'],
+        answerIdx: 1,
+        feedbackOK: "x は 3 で条件を満たさないので、else 側の small が表示されます。",
+        feedbackNG: "if の条件が False のときは else の中身が動きます。3 > 5 は False なので small。",
+        tip: "else は「そうでなければ」の意味。if と else は必ずどちらか一方だけ実行されます。"
+      },
+      arrange: {
+        prompt: "x が 5 より大きければ big、そうでなければ small と表示するコードに並べかえよう。",
+        lines: ['x = 3', 'if x > 5:', '    print("big")', 'else:', '    print("small")'],
+        answer: [0, 1, 2, 3, 4],
+        feedbackOK: "if と else のペア構造、バッチリです。",
+        feedbackNG: "if ブロックの後に else:、その下にインデント付きの処理を置きます。順番を揃えましょう。",
+        tip: null
+      },
+      write: {
+        prompt: 'score が 60 以上なら "合格"、そうでなければ "不合格" と表示するコードを書こう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['score=60ifscore>=60:print("合格")else:print("不合格")', 'score=80ifscore>=60:print("合格")else:print("不合格")', 'score=50ifscore>=60:print("合格")else:print("不合格")'],
+        feedbackOK: "条件分岐がきちんと書けています！",
+        feedbackNG: '例：\nscore = 70\nif score >= 60:\n    print("合格")\nelse:\n    print("不合格")',
+        tip: null
+      }
+    }
+  },
+  {
+    id: "if_indent", chapter: "if文", title: "インデントの重要性",
+    diagram: null, hasFix: true,
+    questions: {
+      select: {
+        prompt: "このコードはエラーになります。何が原因？",
+        code: 'x = 10\nif x > 5:\nprint("big")',
+        choices: ['print の前にインデント（スペース）が無いから', 'if の後ろの : が無いから', 'x が未定義だから', '"big" の書き方が違うから'],
+        answerIdx: 0,
+        feedbackOK: "Pythonは「if の中身」をインデントで判定します。インデントがないと IndentationError です。",
+        feedbackNG: "Python では if の中で実行する行は、必ず半角スペース（通常4つ）でインデントします。これが無いと構文エラーになります。",
+        tip: "他の言語の { } の代わりに、Pythonはインデントでブロックを表します。"
+      },
+      arrange: {
+        prompt: "正しくインデント付きで動くコードに並べかえよう。",
+        lines: ['x = 10', 'if x > 5:', '    print("big")'],
+        answer: [0, 1, 2],
+        feedbackOK: "インデント付きの行が if の中身になっています。",
+        feedbackNG: "print の前に半角スペースが入っているピースを、if の下に置きます。",
+        tip: null
+      },
+      write: {
+        prompt: 'x = 10 で、x が 5 より大きければ "big" と表示するコードを正しいインデントで書こう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['x=10ifx>5:print("big")', 'x=10ifx>5:\tprint("big")'],
+        feedbackOK: "インデント付きで正しく書けています！",
+        feedbackNG: '例：\nx = 10\nif x > 5:\n    print("big")\nprint の前に半角スペース4つを忘れずに。',
+        tip: "Pythonでは通常スペース4つでインデントします。"
+      },
+      fix: {
+        type: "indent",
+        chapter: "エラーを直す — IndentationError",
+        prompt: "インデントが壊れてエラーになっているよ。正しく直して。",
+        lines: [
+          { text: "x = 10",         correctIndent: 0 },
+          { text: "if x > 5:",      correctIndent: 0 },
+          { text: 'print("big")',   correctIndent: 1 },
+          { text: 'print("done")',  correctIndent: 0 }
+        ],
+        initialIndents: [0, 0, 0, 1],
+        errorText: "  File \"main.py\", line 3\n    print(\"big\")\nIndentationError: expected an indented block after 'if' statement on line 2",
+        hint: "if の次の行は1段インデントが必要。最後の行はifブロックの外だよ。",
+        feedbackOK: "if文の中はインデント1段、外に出たら戻す。この感覚が大事！",
+        feedbackNG: "if x > 5: の次に来る print(\"big\") はifの中だから、スペース4つ分インデントする必要があるよ。",
+        tip: "Python ではインデント＝ブロック構造。他の言語の { } に相当する。"
+      }
+    }
+  },
+  {
+    id: "if_comparison", chapter: "if文", title: "比較演算子 == と =",
+    diagram: null, hasFix: false,
+    questions: {
+      select: {
+        prompt: "次のうち正しい説明はどれ？",
+        code: null,
+        choices: ['== は「等しいか比べる」、= は「代入する」', '== と = は同じ意味', '= は「等しいか比べる」、== は「代入する」', 'どちらも使わない'],
+        answerIdx: 0,
+        feedbackOK: "そのとおり。if の条件で使うのは == の方です。",
+        feedbackNG: "= は「右の値を左の変数に入れる」代入。== は「両辺が等しいか調べる」比較。if の中では == を使います。",
+        tip: "if x = 5: と書くとエラー。if x == 5: が正解。"
+      },
+      arrange: {
+        prompt: "score が 100 のとき 満点！ と表示するコードに並べかえよう。",
+        lines: ['score = 100', 'if score == 100:', '    print("満点！")'],
+        answer: [0, 1, 2],
+        feedbackOK: "= と == を正しく使い分けられています。",
+        feedbackNG: "変数への代入は =、比較は ==。if の中では == を使って比べます。",
+        tip: null
+      },
+      write: {
+        prompt: '変数 name が "Python" と等しいとき、"正解" と表示するコードを書こう。',
+        placeholder: 'ここにコードを書く',
+        acceptPatterns: ['name="Python"ifname=="Python":print("正解")'],
+        feedbackOK: "== を使った比較ができています！",
+        feedbackNG: '例：\nname = "Python"\nif name == "Python":\n    print("正解")\nif の中では必ず == を使います。',
+        tip: null
+      }
+    }
+  }
+];
+
+/* =========================================================
+   State
+   ========================================================= */
+const state = {
+  concepts: [],
+  queue: [],
+  streak: 0,
+  maxStreak: 0,
+  attempts: 0,
+  correctCount: 0,
+  current: null,
+  initialLevel: 0,
+  phase: 'selfcheck',
+  fixState: null
+};
+
+function cloneConcepts() {
+  return CONCEPT_DATA.map(c => ({
+    id: c.id,
+    chapter: c.chapter,
+    title: c.title,
+    diagram: c.diagram,
+    hasFix: c.hasFix,
+    questions: c.questions,
+    level: 0,
+    maxLevel: c.hasFix ? 3 : 2,
+    maxReached: -1,
+    mastered: false
+  }));
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function normalize(s) {
+  return (s || '').replace(/\s+/g, '').replace(/"/g, "'");
+}
+
+/* =========================================================
+   View transitions
+   ========================================================= */
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   Tag helper
+   ========================================================= */
+function renderTag(kind) {
+  const tags = {
+    select:  { en: 'select',  ja: '選ぶ' },
+    arrange: { en: 'arrange', ja: '並べる' },
+    write:   { en: 'write',   ja: '書く' },
+    fix:     { en: 'fix',     ja: '直す' }
+  };
+  const t = tags[kind];
+  return `<span class="kind-tag ${kind}"><span>${t.en}</span><span class="tag-dot"></span><span class="tag-ja">${t.ja}</span></span>`;
+}
+
+/* =========================================================
+   SVG helpers
+   ========================================================= */
+const CHECK_GLYPH = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7.5" stroke="currentColor" stroke-width="1" fill="none"/><path d="M4.5 8.3L7 10.7l4.5-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none" style="stroke-dasharray:12;stroke-dashoffset:12;animation:drawCheck 380ms 80ms ease-out forwards"/></svg>`;
+const WRONG_GLYPH = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7.5" stroke="currentColor" stroke-width="1" fill="none"/><path d="M8 4v4.5M8 11v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const FLAME_SVG = `<svg width="12" height="13" viewBox="0 0 12 13" fill="none"><path d="M6 1c0 2-2 2.5-2 4.5a2 2 0 0 0 1 1.7C4.6 7 4.5 6.4 4.5 6c0-1 .8-1.5 1-2.3.2.8 1.5 1.6 1.5 3 0 .7-.2 1.2-.5 1.6A2.5 2.5 0 0 0 9 6C9 3.5 6 3 6 1Z" fill="currentColor"/><path d="M6 12c2.2 0 4-1.6 4-3.7 0-.9-.3-1.5-.8-2.1-.2 1-.9 1.6-1.6 1.7.3-.5.3-1.2 0-1.9C7 4.5 5.8 4 5.8 2.5 4.5 4 3 4.8 3 7.3c0 .8.3 1.5.8 2-.6 0-1-.4-1.2-1C2.3 8.9 2 9.7 2 10.3 2 11 3.8 12 6 12Z" fill="currentColor" opacity="0.9"/></svg>`;
+
+/* =========================================================
+   Selfcheck → Intro
+   ========================================================= */
+document.querySelectorAll('.selfcheck-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.initialLevel = parseInt(btn.dataset.level, 10);
+    state.phase = 'intro';
+    renderIntro(state.initialLevel);
+    showView('view-intro');
+  });
+});
+
+function renderIntro(level) {
+  const plans = {
+    0: { subtitle: 'まずはやさしいところから。', minutes: 5, count: 5 },
+    1: { subtitle: 'すこし手応えのあるところから。', minutes: 6, count: 5 },
+    2: { subtitle: '復習＋エラーの直しにフォーカス。', minutes: 7, count: 5 }
+  };
+  const p = plans[level] || plans[0];
+  const path = [
+    { tag: 'select',  label: '選ぶ',     desc: '選択肢から正解を選ぶ' },
+    { tag: 'arrange', label: '並べる',   desc: 'コードの行を正しい順番に' },
+    { tag: 'write',   label: '書く',     desc: '自分でコードを書いてみる' },
+    { tag: 'fix',     label: '直す',     desc: 'エラーを見つけて修正する' }
+  ];
+  const body = document.getElementById('intro-body');
+  body.innerHTML = `
+    <div class="intro-label"><span class="dot"></span>今日のゴール</div>
+    <div class="intro-hero">${p.minutes}分で <span class="accent">${p.count}問</span>。</div>
+    <div class="intro-sub">${escapeHtml(p.subtitle)}</div>
+    <div class="intro-path">
+      ${path.map((node, i) => `
+        <div class="intro-step">
+          <div class="intro-rail">
+            ${i > 0 ? '<div class="line-top"></div>' : ''}
+            ${i < path.length - 1 ? '<div class="line-bottom"></div>' : ''}
+            <div class="intro-node">${i + 1}</div>
+          </div>
+          <div class="intro-step-body">
+            <div class="intro-step-top">
+              ${renderTag(node.tag)}
+              <span class="intro-step-name">${escapeHtml(node.label)}</span>
+            </div>
+            <div class="intro-step-desc">${escapeHtml(node.desc)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="intro-spacer"></div>
+    <button class="primary-btn" id="btn-start">はじめる</button>
+  `;
+  document.getElementById('btn-start').addEventListener('click', () => {
+    startSession(state.initialLevel);
+  });
+}
+
+/* =========================================================
+   Start session
+   ========================================================= */
+function startSession(initialLevel) {
+  state.concepts = cloneConcepts();
+  state.concepts.forEach(c => { c.level = initialLevel; });
+  state.queue = shuffle(state.concepts.map(c => c.id));
+  state.streak = 0;
+  state.maxStreak = 0;
+  state.attempts = 0;
+  state.correctCount = 0;
+  state.phase = 'quiz';
+  state.fixState = null;
+  showView('view-quiz');
+  updateStreakUI();
+  updateProgress();
+  nextQuestion();
+}
+
+/* =========================================================
+   Adaptive logic
+   ========================================================= */
+function getKind(concept) {
+  if (concept.level >= 3 && concept.hasFix) return 'fix';
+  return ['select', 'arrange', 'write'][Math.min(concept.level, 2)];
+}
+
+function nextQuestion() {
+  while (state.queue.length > 0) {
+    const id = state.queue[0];
+    const c = state.concepts.find(x => x.id === id);
+    if (c.mastered) { state.queue.shift(); continue; }
+    break;
+  }
+  if (state.queue.length === 0) {
+    finishSession();
+    return;
+  }
+  const concept = state.concepts.find(x => x.id === state.queue[0]);
+  const kind = getKind(concept);
+  state.current = { concept, kind };
+  state.fixState = null;
+  renderQuestion(concept, kind);
+}
+
+/* =========================================================
+   Render question
+   ========================================================= */
+function renderQuestion(concept, kind) {
+  const body = document.getElementById('quiz-body');
+  const q = concept.questions[kind];
+
+  if (kind === 'fix') {
+    if (q.type === 'bank') {
+      renderFixBank(body, concept);
+    } else {
+      renderFixIndent(body, concept);
+    }
+    return;
+  }
+
+  const codeBlock = q.code
+    ? `<pre class="code">${renderHL(q.code)}</pre>`
+    : '';
+
+  let answerUI = '';
+  if (kind === 'select') {
+    answerUI = q.choices.map((ch, i) =>
+      `<button class="choice-btn" data-idx="${i}">${escapeHtml(ch)}</button>`
+    ).join('');
+  } else if (kind === 'arrange') {
+    answerUI = `
+      <div class="arrange-dropzone" id="arrange-drop"></div>
+      <div class="arrange-bank-label">ピース · タップで配置</div>
+      <div class="arrange-bank" id="arrange-bank"></div>
+      <button class="primary-btn" id="btn-check" disabled>確認する</button>
+    `;
+  } else if (kind === 'write') {
+    answerUI = `
+      <textarea class="write-area" id="write-input" placeholder="${escapeHtml(q.placeholder || '')}"></textarea>
+      <button class="primary-btn" id="btn-check">確認する</button>
+    `;
+  }
+
+  body.innerHTML = `
+    <div class="quiz-card">
+      ${renderTag(kind)}
+      <div class="chapter-label">${escapeHtml(concept.chapter)} / ${escapeHtml(concept.title)}</div>
+      <p class="prompt">${escapeHtml(q.prompt)}</p>
+      ${codeBlock}
+      ${answerUI}
+    </div>
+    <div id="feedback-slot"></div>
+  `;
+
+  if (kind === 'select') {
+    body.querySelectorAll('.choice-btn').forEach(b => {
+      b.addEventListener('click', () => onSelectPick(parseInt(b.dataset.idx, 10)));
+    });
+  } else if (kind === 'arrange') {
+    setupArrangeUI(q);
+  } else if (kind === 'write') {
+    document.getElementById('btn-check').addEventListener('click', onWriteCheck);
+  }
+}
+
+/* ---------- Select ---------- */
+function onSelectPick(idx) {
+  const { concept, kind } = state.current;
+  const q = concept.questions.select;
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx) b.classList.add('picked');
+  });
+
+  // Show confirm button
+  const card = document.querySelector('.quiz-card');
+  const existing = card.querySelector('.primary-btn');
+  if (!existing) {
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'primary-btn';
+    confirmBtn.textContent = '確認する';
+    confirmBtn.addEventListener('click', () => {
+      const ok = idx === q.answerIdx;
+      // Update button states
+      btns.forEach((b, i) => {
+        b.classList.remove('picked');
+        if (i === q.answerIdx) b.classList.add('correct');
+        else if (i === idx && !ok) b.classList.add('wrong');
+      });
+      confirmBtn.remove();
+      handleAnswer(ok);
+    });
+    card.appendChild(confirmBtn);
+  }
+}
+
+/* ---------- Arrange ---------- */
+function setupArrangeUI(q) {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  const indices = shuffle(q.lines.map((_, i) => i));
+
+  // Show empty slots
+  for (let i = 0; i < q.lines.length; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'arrange-slot-empty';
+    slot.dataset.slot = i;
+    slot.innerHTML = `<span class="slot-num">${i + 1}</span><span class="slot-text">ここに並べる</span>`;
+    drop.appendChild(slot);
+  }
+
+  indices.forEach(i => {
+    const piece = document.createElement('button');
+    piece.className = 'piece';
+    piece.dataset.origin = i;
+    piece.innerHTML = `<span class="piece-text">${renderHL(q.lines[i])}</span>`;
+    piece.addEventListener('click', () => moveToDrop(piece));
+    bank.appendChild(piece);
+  });
+
+  document.getElementById('btn-check').addEventListener('click', onArrangeCheck);
+}
+
+function moveToDrop(piece) {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  if (piece.parentElement === bank) {
+    // Find first empty slot
+    const emptySlot = drop.querySelector('.arrange-slot-empty');
+    if (!emptySlot) return;
+    const slotIdx = emptySlot.dataset.slot;
+    bank.removeChild(piece);
+    const newPiece = piece.cloneNode(true);
+    newPiece.innerHTML = `<span class="piece-num">${parseInt(slotIdx) + 1}</span>${piece.innerHTML}<svg class="piece-x" width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+    newPiece.addEventListener('click', () => moveToBank(newPiece, slotIdx));
+    drop.replaceChild(newPiece, emptySlot);
+  }
+  updateArrangeCheckState();
+}
+
+function moveToBank(piece, slotIdx) {
+  const drop = document.getElementById('arrange-drop');
+  const bank = document.getElementById('arrange-bank');
+  const slot = document.createElement('div');
+  slot.className = 'arrange-slot-empty';
+  slot.dataset.slot = slotIdx;
+  slot.innerHTML = `<span class="slot-num">${parseInt(slotIdx) + 1}</span><span class="slot-text">ここに並べる</span>`;
+  drop.replaceChild(slot, piece);
+
+  const newPiece = document.createElement('button');
+  newPiece.className = 'piece';
+  newPiece.dataset.origin = piece.dataset.origin;
+  const textEl = piece.querySelector('.piece-text');
+  newPiece.innerHTML = `<span class="piece-text">${textEl.innerHTML}</span>`;
+  newPiece.addEventListener('click', () => moveToDrop(newPiece));
+  bank.appendChild(newPiece);
+  updateArrangeCheckState();
+}
+
+function updateArrangeCheckState() {
+  const drop = document.getElementById('arrange-drop');
+  const btn = document.getElementById('btn-check');
+  btn.disabled = drop.querySelector('.arrange-slot-empty') !== null;
+}
+
+function onArrangeCheck() {
+  const { concept } = state.current;
+  const q = concept.questions.arrange;
+  const drop = document.getElementById('arrange-drop');
+  const pieces = Array.from(drop.querySelectorAll('.piece'));
+  const order = pieces.map(p => parseInt(p.dataset.origin, 10));
+  const ok = JSON.stringify(order) === JSON.stringify(q.answer);
+
+  // Color pieces
+  pieces.forEach((p, i) => {
+    p.style.pointerEvents = 'none';
+    if (ok || order[i] === q.answer[i]) {
+      p.classList.add('correct');
+    } else {
+      p.classList.add('wrong');
+    }
+  });
+
+  document.getElementById('btn-check').disabled = true;
+  handleAnswer(ok);
+}
+
+/* ---------- Write ---------- */
+function onWriteCheck() {
+  const { concept } = state.current;
+  const q = concept.questions.write;
+  const input = document.getElementById('write-input').value;
+  const norm = normalize(input);
+  const ok = q.acceptPatterns.some(p => norm === normalize(p));
+  document.getElementById('btn-check').disabled = true;
+  document.getElementById('write-input').disabled = true;
+
+  const ta = document.getElementById('write-input');
+  if (ok) {
+    ta.style.background = 'var(--ok-bg)';
+    ta.style.borderColor = 'var(--ok-light)';
+  } else {
+    ta.style.background = 'var(--ng-bg)';
+    ta.style.borderColor = 'var(--ng-light)';
+  }
+
+  handleAnswer(ok);
+}
+
+/* ---------- Fix Bank ---------- */
+function renderFixBank(body, concept) {
+  const fix = concept.questions.fix;
+  state.fixState = { picked: null, revealed: false };
+
+  function render() {
+    const { picked, revealed } = state.fixState;
+    const correctItem = fix.bank.find(b => b.correct);
+    const isOk = revealed && picked === correctItem.id;
+
+    let codeLines = fix.preamble.map((line, i) => {
+      if (!line.bug) {
+        return `<div class="fix-code-line">${renderHL(line.text)}</div>`;
+      }
+      const parts = line.text.split(fix.bankTarget);
+      const replacement = picked ? fix.bank.find(b => b.id === picked)?.text : null;
+      let targetHtml;
+      if (!replacement) {
+        targetHtml = `<span class="fix-target-blank">${escapeHtml(fix.bankTarget)}</span>`;
+      } else {
+        let cls = 'fix-target-picked';
+        if (revealed) cls += isOk ? ' ok' : ' ng';
+        targetHtml = `<span class="${cls}">${escapeHtml(replacement)}</span>`;
+      }
+      return `<div class="fix-code-line fix-bug-line">${renderHL(parts[0])}${targetHtml}${parts[1] ? renderHL(parts[1]) : ''}</div>`;
+    }).join('');
+
+    let bankHtml = '';
+    if (!revealed) {
+      bankHtml = `
+        <div class="fix-bank-section">
+          <div class="fix-bank-label">入れ替え候補</div>
+          <div class="fix-bank-container">
+            ${fix.bank.map(b =>
+              `<button class="fix-bank-btn${picked === b.id ? ' picked' : ''}" data-bid="${b.id}">${escapeHtml(b.text)}</button>`
+            ).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div class="quiz-card">
+        ${renderTag('fix')}
+        <div class="chapter-label">${escapeHtml(fix.chapter)}</div>
+        <p class="prompt">${escapeHtml(fix.prompt)}</p>
+        <div class="error-box">
+          <span class="error-label"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3.5" stroke="#fff" stroke-width="0.8" fill="none"/><path d="M4 2v2.5M4 5.6v.2" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg> Error</span>
+          <pre class="error-text">${escapeHtml(fix.errorText)}</pre>
+        </div>
+        <p class="hint-text">${escapeHtml(fix.hint)}</p>
+        <div class="fix-code-zone">${codeLines}</div>
+        ${bankHtml}
+        ${!revealed ? `<button class="primary-btn" id="btn-fix-check"${!picked ? ' disabled' : ''}>確認する</button>` : ''}
+      </div>
+      <div id="feedback-slot"></div>
+    `;
+
+    if (!revealed) {
+      body.querySelectorAll('.fix-bank-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.fixState.picked = btn.dataset.bid;
+          render();
+        });
+      });
+      const checkBtn = document.getElementById('btn-fix-check');
+      if (checkBtn) {
+        checkBtn.addEventListener('click', () => {
+          state.fixState.revealed = true;
+          const ok = state.fixState.picked === correctItem.id;
+          render();
+          handleAnswer(ok);
+        });
+      }
+    }
+  }
+
+  render();
+}
+
+/* ---------- Fix Indent ---------- */
+function renderFixIndent(body, concept) {
+  const fix = concept.questions.fix;
+  state.fixState = {
+    indents: fix.initialIndents.slice(),
+    selected: 2,
+    revealed: false
+  };
+
+  function render() {
+    const { indents, selected, revealed } = state.fixState;
+    const isOk = revealed && fix.lines.every((ln, i) => indents[i] === ln.correctIndent);
+
+    const linesHtml = fix.lines.map((ln, i) => {
+      const ind = indents[i];
+      const isFixed = (i <= 1); // first two lines are fixed context
+      let cls = 'indent-line';
+      if (!isFixed && !revealed) cls += ' selectable';
+      if (selected === i && !revealed) cls += ' selected';
+      if (revealed && !isFixed && ind !== ln.correctIndent) cls += ' wrong-line';
+      if (revealed && !isFixed && ind === ln.correctIndent) cls += ' right-line';
+
+      return `<div class="${cls}" data-line="${i}">
+        <span class="indent-line-num">${i + 1}</span>
+        <span class="indent-line-code" style="margin-left:${ind * 24}px">${renderHLDark(ln.text)}</span>
+        ${!revealed && !isFixed && ind > 0 ? `<span class="indent-indicator">· indent ${ind}</span>` : ''}
+      </div>`;
+    }).join('');
+
+    let controlsHtml = '';
+    if (!revealed) {
+      const selInd = indents[selected] || 0;
+      controlsHtml = `
+        <div class="indent-controls">
+          <span class="ctrl-label">選択中: <span>L${selected + 1}</span></span>
+          <div style="flex:1"></div>
+          <button class="indent-btn" id="btn-outdent"${selInd <= 0 ? ' disabled' : ''}>
+            <svg width="12" height="10" viewBox="0 0 12 10" fill="none" style="transform:scaleX(-1)"><path d="M2 5h7m-2-3l3 3-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Shift+Tab
+          </button>
+          <button class="indent-btn" id="btn-indent"${selInd >= 2 ? ' disabled' : ''}>
+            Tab
+            <svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M2 5h7m-2-3l3 3-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div class="quiz-card">
+        ${renderTag('fix')}
+        <div class="chapter-label">${escapeHtml(fix.chapter)}</div>
+        <p class="prompt">${escapeHtml(fix.prompt)}</p>
+        <div class="error-box">
+          <span class="error-label"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3.5" stroke="#fff" stroke-width="0.8" fill="none"/><path d="M4 2v2.5M4 5.6v.2" stroke="#fff" stroke-width="1" stroke-linecap="round"/></svg> Error</span>
+          <pre class="error-text">${escapeHtml(fix.errorText)}</pre>
+        </div>
+        <p class="hint-text">${escapeHtml(fix.hint)}</p>
+        <div class="indent-editor">${linesHtml}</div>
+        ${controlsHtml}
+        ${!revealed ? '<button class="primary-btn" id="btn-fix-check">確認する</button>' : ''}
+      </div>
+      <div id="feedback-slot"></div>
+    `;
+
+    if (!revealed) {
+      body.querySelectorAll('.indent-line.selectable').forEach(el => {
+        el.addEventListener('click', () => {
+          state.fixState.selected = parseInt(el.dataset.line, 10);
+          render();
+        });
+      });
+      const outdentBtn = document.getElementById('btn-outdent');
+      const indentBtn = document.getElementById('btn-indent');
+      if (outdentBtn) outdentBtn.addEventListener('click', () => {
+        const s = state.fixState.selected;
+        if (state.fixState.indents[s] > 0) { state.fixState.indents[s]--; render(); }
+      });
+      if (indentBtn) indentBtn.addEventListener('click', () => {
+        const s = state.fixState.selected;
+        if (state.fixState.indents[s] < 2) { state.fixState.indents[s]++; render(); }
+      });
+      const checkBtn = document.getElementById('btn-fix-check');
+      if (checkBtn) checkBtn.addEventListener('click', () => {
+        state.fixState.revealed = true;
+        const ok = fix.lines.every((ln, i) => state.fixState.indents[i] === ln.correctIndent);
+        render();
+        handleAnswer(ok);
+      });
+    }
+  }
+
+  render();
+}
+
+/* =========================================================
+   Answer handling
+   ========================================================= */
+function handleAnswer(ok) {
+  const { concept, kind } = state.current;
+  state.attempts++;
+
+  if (ok) {
+    state.correctCount++;
+    state.streak++;
+    if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+    concept.maxReached = Math.max(concept.maxReached, concept.level);
+
+    if (concept.level >= concept.maxLevel) {
+      concept.mastered = true;
+      state.queue.shift();
+    } else {
+      concept.level++;
+      state.queue.shift();
+      state.queue.push(concept.id);
+    }
+  } else {
+    state.streak = 0;
+    if (concept.level > 0) concept.level--;
+    state.queue.shift();
+    state.queue.push(concept.id);
+  }
+
+  updateStreakUI();
+  updateProgress();
+  if (ok) showBurst();
+  showFeedback(ok);
+}
+
+/* =========================================================
+   Feedback
+   ========================================================= */
+function showFeedback(ok) {
+  const { concept, kind } = state.current;
+  const q = concept.questions[kind];
+  const slot = document.getElementById('feedback-slot');
+  const msg = ok ? q.feedbackOK : q.feedbackNG;
+  const tip = q.tip;
+
+  let diagramHTML = '';
+  if (concept.diagram) {
+    const tpl = document.getElementById('svg-templates');
+    const svg = tpl.content.getElementById(concept.diagram);
+    if (svg) {
+      diagramHTML = `<div class="diagram">${svg.outerHTML}</div>`;
+    }
+  }
+
+  slot.innerHTML = `
+    <div class="feedback ${ok ? 'ok' : 'ng'}">
+      <div class="feedback-head">
+        <div class="feedback-title">
+          ${ok ? CHECK_GLYPH : WRONG_GLYPH}
+          ${ok ? 'correct!' : 'not quite!'}
+        </div>
+        ${ok ? '<span class="feedback-xp">+10 XP</span>' : ''}
+      </div>
+      <div class="feedback-body" style="white-space:pre-wrap">${escapeHtml(msg)}</div>
+      ${tip ? `<div class="tip">${escapeHtml(tip)}</div>` : ''}
+      ${diagramHTML}
+      <button class="primary-btn" id="btn-next">つぎへ</button>
+    </div>
+  `;
+  document.getElementById('btn-next').addEventListener('click', nextQuestion);
+  slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* =========================================================
+   Burst overlay
+   ========================================================= */
+function showBurst() {
+  const app = document.querySelector('.app');
+  const overlay = document.createElement('div');
+  overlay.className = 'burst-overlay';
+  overlay.innerHTML = `
+    <div class="burst-ripple"></div>
+    <div class="burst-check">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M5 10.5L8.5 14L15 6.5" stroke="#fff" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          style="stroke-dasharray:18;stroke-dashoffset:18;animation:drawCheck 360ms 140ms ease-out forwards"/>
+      </svg>
+    </div>
+    <div class="burst-xp">+10 XP</div>
+    ${state.streak >= 2 ? `<div class="burst-streak">${FLAME_SVG} ${state.streak} 連続！</div>` : ''}
+  `;
+  app.appendChild(overlay);
+  setTimeout(() => overlay.remove(), 900);
+}
+
+/* =========================================================
+   Progress & Streak
+   ========================================================= */
+function updateProgress() {
+  let total = 0, done = 0;
+  state.concepts.forEach(c => {
+    const max = c.maxLevel + 1;
+    total += max;
+    if (c.mastered) done += max;
+    else if (c.maxReached >= 0) done += (c.maxReached + 1);
+  });
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const bar = document.getElementById('progress-bar');
+  const counter = document.getElementById('progress-counter');
+  if (bar) bar.style.width = pct + '%';
+  if (counter) counter.textContent = `${done}/${total}`;
+}
+
+function updateStreakUI() {
+  const el = document.getElementById('streak');
+  const countEl = document.getElementById('streak-count');
+  if (state.streak >= 2) {
+    el.classList.add('visible', 'active');
+    countEl.textContent = state.streak;
+  } else if (state.streak >= 1) {
+    el.classList.add('visible');
+    el.classList.remove('active');
+    countEl.textContent = state.streak;
+  } else {
+    el.classList.remove('visible', 'active');
+  }
+}
+
+/* =========================================================
+   Result screen
+   ========================================================= */
+document.getElementById('btn-finish-early').addEventListener('click', finishSession);
+
+function finishSession() {
+  state.phase = 'result';
+  const mastered = state.concepts.filter(c => c.mastered).length;
+  const total = state.concepts.length;
+  const rate = state.attempts === 0 ? 0 : Math.round((state.correctCount / state.attempts) * 100);
+
+  const encourage = rate >= 90
+    ? "ほぼ手が動いてる！Pythonの第一歩、もう越えてます。"
+    : rate >= 70
+    ? "いい感じ。間違えたところこそ、いちばん伸びるところです。"
+    : rate >= 40
+    ? "ここからが本番。同じ問題に何度会っても大丈夫。"
+    : "今日はじめて触ったのなら十分。もう一周するだけで見える景色が変わります。";
+
+  const skillPathHTML = renderSkillPath();
+  const starsListHTML = state.concepts.map(c =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:13px">
+      <span>${escapeHtml(c.chapter)} / ${escapeHtml(c.title)}</span>
+      <span class="stars">${renderStars(c)}</span>
+    </div>`
+  ).join('');
+
+  const resultBody = document.getElementById('result-body');
+  resultBody.innerHTML = `
+    <div class="result-celebration">
+      <div class="label">セッション完了</div>
+      <h2>おつかれさま。</h2>
+      <div class="sub">${escapeHtml(encourage)}</div>
+    </div>
+    <div class="result-progress-card">
+      <div class="result-progress-header">
+        <h3>ここまでの進捗</h3>
+        <span class="count">${mastered}/${total}</span>
+      </div>
+      <div class="result-summary">${total}つの概念のうち、<span class="highlight">${mastered}つ</span>をマスターしました。</div>
+      ${skillPathHTML}
+    </div>
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-label">正解率</div>
+        <div class="stat-value"><span class="stat-num">${rate}</span><span class="stat-unit">%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">最長連続</div>
+        <div class="stat-value"><span class="stat-num">${state.maxStreak}</span><span class="stat-unit"></span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">回答数</div>
+        <div class="stat-value"><span class="stat-num">${state.attempts}</span><span class="stat-unit">問</span></div>
+      </div>
+    </div>
+    <button class="primary-btn" id="btn-restart">もう一周する</button>
+    <button class="ghost-btn" id="btn-back-home">最初にもどる</button>
+  `;
+
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    showView('view-selfcheck');
+  });
+  document.getElementById('btn-back-home').addEventListener('click', () => {
+    showView('view-selfcheck');
+  });
+  showView('view-result');
+}
+
+function renderStars(concept) {
+  const maxStars = concept.hasFix ? 4 : 3;
+  const filled = concept.mastered ? maxStars : Math.max(0, concept.maxReached + 1);
+  let html = '';
+  for (let i = 0; i < maxStars; i++) {
+    html += i < filled
+      ? '<span class="star filled">&#9733;</span>'
+      : '<span class="star dim">&#9733;</span>';
+  }
+  return html;
+}
+
+function renderSkillPath() {
+  const concepts = state.concepts;
+  return `<div class="skill-path">${concepts.map((c, i) => {
+    const isLast = i === concepts.length - 1;
+    const prev = concepts[i - 1];
+    const next = concepts[i + 1];
+
+    const topColor = prev
+      ? (prev.mastered && c.mastered ? 'var(--ok)' : (prev.mastered || c.mastered ? 'var(--purple-light)' : 'var(--border)'))
+      : '';
+    const bottomColor = next
+      ? (c.mastered && next.mastered ? 'var(--ok)' : (c.mastered ? 'var(--purple-light)' : 'var(--border)'))
+      : '';
+
+    const nodeClass = c.mastered ? 'mastered' : (c.maxReached >= 0 ? 'in-progress' : 'not-started');
+    const nodeContent = c.mastered
+      ? '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8.2l2.5 2.5L12.5 5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+      : renderMasteryDot(c);
+
+    return `<div class="skill-path-item">
+      <div class="skill-rail">
+        ${i > 0 ? `<div class="seg seg-top" style="background:${topColor}"></div>` : ''}
+        ${!isLast ? `<div class="seg seg-bottom" style="background:${bottomColor}"></div>` : ''}
+        <div class="skill-node ${nodeClass}">${nodeContent}</div>
+      </div>
+      <div class="skill-body">
+        <div class="skill-name ${c.mastered ? 'mastered' : 'dim'}">${escapeHtml(c.chapter)} / ${escapeHtml(c.title)}</div>
+        <div class="skill-status ${c.mastered ? 'mastered' : 'dim'}">${c.mastered ? 'クリア' : (c.maxReached >= 1 ? 'あと少し' : 'これから')}</div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderMasteryDot(c) {
+  const maxStars = c.hasFix ? 4 : 3;
+  const level = Math.max(0, c.maxReached + 1);
+  const size = 20;
+  const r = size / 2 - 1.25;
+  const cx = size / 2;
+  const pct = level / maxStars;
+  if (pct <= 0) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--border)" stroke-width="0.75"/></svg>`;
+  }
+  if (pct >= 1) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${cx}" cy="${cx}" r="${r}" fill="var(--purple)" stroke="none"/></svg>`;
+  }
+  const a = pct * Math.PI * 2 - Math.PI / 2;
+  const x = cx + r * Math.cos(a);
+  const y = cx + r * Math.sin(a);
+  const large = pct > 0.5 ? 1 : 0;
+  const d = `M ${cx} ${cx - r} A ${r} ${r} 0 ${large} 1 ${x} ${y} L ${cx} ${cx} Z`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="var(--purple-light)" stroke-width="0.75"/>
+    <path d="${d}" fill="var(--purple)" opacity="0.85"/>
+  </svg>`;
+}
+</script>
+</body>
+</html>
